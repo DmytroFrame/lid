@@ -1,0 +1,16 @@
+# Admin panel: a separate Pages project with its own Functions, sharing the app's D1 database.
+# The password is a secret: `npx wrangler pages secret put ADMIN_PASSWORD --project-name lid-dframe-admin`
+# Schema/migrations: packages/api (applied through apps/web).
+name = "lid-dframe-admin"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lid-db"
+database_id = "979453e6-e80e-40b2-be34-bfd11b491f52"
+
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+script_name = "lid-live"

@@ -1,0 +1,15 @@
+{
+  "name": "@lid/live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker hosting the live-test Durable Object (WebSockets with hibernation).",
+  "dependencies": {
+    "@lid/shared": "*",
+    "@lid/api": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "deploy": "wrangler deploy"
+  }
+}

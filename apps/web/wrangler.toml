@@ -1,0 +1,23 @@
+name = "lid-dframe"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lid-db"
+database_id = "979453e6-e80e-40b2-be34-bfd11b491f52"
+# Schema lives with the API package (Drizzle generates the SQL there).
+migrations_dir = "../../packages/api/migrations"
+
+[ai]
+binding = "AI"
+
+# Run Functions close to the D1 database: most API requests make several sequential queries.
+[placement]
+mode = "smart"
+
+# Live test room, hosted by the lid-live worker (live/).
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveRoom"
+script_name = "lid-live"

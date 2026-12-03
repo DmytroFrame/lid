@@ -1,0 +1,9 @@
+node_modules
+dist
+dev-dist
+.wrangler
+*.tsbuildinfo
+*.local
+.dev.vars
+.DS_Store
+.vscode

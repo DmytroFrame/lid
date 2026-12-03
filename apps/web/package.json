@@ -1,0 +1,19 @@
+{
+  "name": "@lid/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Learner PWA (React + Vite) and its Pages Functions entry.",
+  "dependencies": {
+    "@lid/shared": "*",
+    "@lid/api": "*"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "typecheck": "tsc -p tsconfig.json",
+    "db:migrate:local": "wrangler d1 migrations apply lid-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply lid-db --remote",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name lid-dframe --branch main"
+  }
+}

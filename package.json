@@ -1,0 +1,47 @@
+{
+  "name": "lid-trainer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run dev -w @lid/web",
+    "dev:admin": "npm run dev -w @lid/admin",
+    "dev:local": "npm run build && node scripts/dev-local.mjs",
+    "build": "npm run build -w @lid/web && npm run build -w @lid/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "node tests/api-smoke.mjs && node tests/live-smoke.mjs",
+    "test:api": "node tests/api-smoke.mjs",
+    "test:live": "node tests/live-smoke.mjs",
+    "db:generate": "npm run db:generate -w @lid/api",
+    "db:migrate:local": "npm run db:migrate:local -w @lid/web",
+    "db:migrate:remote": "npm run db:migrate:remote -w @lid/web",
+    "deploy": "npm run deploy -w @lid/live && npm run db:migrate:remote && npm run deploy -w @lid/web && npm run deploy -w @lid/admin",
+    "deploy:web": "npm run deploy -w @lid/web",
+    "deploy:admin": "npm run deploy -w @lid/admin",
+    "deploy:live": "npm run deploy -w @lid/live"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.9.1",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "wouter": "^3.13.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
+    "wrangler": "^4.170.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

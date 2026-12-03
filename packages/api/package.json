@@ -1,0 +1,19 @@
+{
+  "name": "@lid/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hono API (app + admin) on Cloudflare Pages Functions, Drizzle schema and D1 migrations.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./admin": "./src/admin/index.ts",
+    "./data/*": "./data/*"
+  },
+  "dependencies": {
+    "@lid/shared": "*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate"
+  }
+}
