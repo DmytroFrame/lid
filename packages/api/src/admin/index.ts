@@ -1,10 +1,10 @@
-import { and, count, desc, eq, gte, like, sql, type AnyColumn, type SQL } from 'drizzle-orm';
+import { and, count, countDistinct, desc, eq, gte, inArray, like, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import * as schema from '../db/schema';
-import { aiCache, aiUsage, answers, cards, exams, liveRounds, users, vocab, weekly } from '../db/schema';
+import { aiCache, aiUsage, answers, cards, exams, liveRounds, pushLog, pushSubs, users, vocab, weekly } from '../db/schema';
 import { getQuestion, SOLUTIONS } from '../lib/catalog';
 import { hit } from '../middleware/rate-limit';
 import { color, emoji, name, validate } from '../validation';
@@ -25,6 +25,12 @@ const userPatch = z.object({
   color: color.optional(),
   role: z.enum(['student', 'teacher']).optional(),
   banned: z.boolean().optional(),
+});
+
+const broadcastBody = z.object({
+  title: z.string().trim().min(1).max(80),
+  body: z.string().trim().min(1).max(300),
+  audience: z.union([z.enum(['all', 'students', 'teachers']), z.array(z.string().min(1).max(40)).min(1).max(200)]),
 });
 
 /**
@@ -172,6 +178,7 @@ export const adminApp = new Hono<AdminEnv>()
       db.delete(exams).where(eq(exams.userId, id)),
       db.delete(cards).where(eq(cards.userId, id)),
       db.delete(vocab).where(eq(vocab.userId, id)),
+      db.delete(pushSubs).where(eq(pushSubs.userId, id)),
       db.delete(users).where(eq(users.id, id)),
     ]);
     return c.json({ ok: true });
@@ -243,6 +250,56 @@ export const adminApp = new Hono<AdminEnv>()
   .delete('/ai/cache', validate('json', z.object({ key: z.string().min(1).max(300) })), async (c) => {
     const res = await c.var.db.delete(aiCache).where(eq(aiCache.key, c.req.valid('json').key)).run();
     return c.json({ deleted: res.meta.changes });
+  })
+
+  /** Who can be reached and what was sent recently. */
+  .get('/push', async (c) => {
+    const db = c.var.db;
+    const [[stats], log] = await db.batch([
+      db
+        .select({
+          devices: count().as('devices'),
+          users: countDistinct(pushSubs.userId).as('users'),
+          daily: total(sql`${pushSubs.remindAt} is not null`).as('daily'),
+          streak: total(pushSubs.streakAlerts).as('streak'),
+          live: total(pushSubs.liveAlerts).as('live'),
+        })
+        .from(pushSubs),
+      db.select().from(pushLog).orderBy(desc(pushLog.ts)).limit(50),
+    ]);
+    return c.json({ stats, log });
+  })
+
+  /** Sends a message to every subscribed device of the chosen audience (queued in the live worker). */
+  .post('/push/broadcast', validate('json', broadcastBody), async (c) => {
+    const db = c.var.db;
+    const { title, body, audience } = c.req.valid('json');
+    const who =
+      audience === 'all'
+        ? undefined
+        : audience === 'students' || audience === 'teachers'
+          ? eq(users.role, audience === 'students' ? 'student' : 'teacher')
+          : inArray(users.id, audience);
+    const subs = await db
+      .select({ id: pushSubs.id })
+      .from(pushSubs)
+      .innerJoin(users, eq(users.id, pushSubs.userId))
+      .where(and(eq(users.banned, false), who))
+      .all();
+    const logId = crypto.randomUUID();
+    await db
+      .insert(pushLog)
+      .values({ id: logId, ts: Date.now(), kind: 'broadcast', title, body, audience: Array.isArray(audience) ? `users:${audience.length}` : audience, queued: subs.length })
+      .run();
+    if (subs.length) {
+      const room = c.env.LIVE.get(c.env.LIVE.idFromName('global'));
+      const res = await room.fetch('https://live/admin/push', {
+        method: 'POST',
+        body: JSON.stringify({ ids: subs.map((s) => s.id), logId, payload: { title, body, tag: `broadcast-${logId.slice(0, 8)}`, url: '/' } }),
+      });
+      if (!res.ok) return c.json({ error: 'push not configured' }, 503);
+    }
+    return c.json({ queued: subs.length });
   })
 
   .notFound((c) => c.json({ error: 'not found' }, 404))

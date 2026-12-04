@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { pct } from '../api';
+import { fmt, useT } from '../i18n';
 import { useData } from '../useData';
 
 type Q = { qid: string; n: number; wrong: number; translated: number; users: number; text: string };
 type Key = 'qid' | 'n' | 'errors' | 'translation' | 'users';
 
 export function Questions() {
+  const t = useT();
   const { data, error } = useData<Q[]>('/questions');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<{ key: Key; desc: boolean }>({ key: 'errors', desc: true });
@@ -25,19 +27,19 @@ export function Questions() {
   );
   return (
     <div>
-      <h1>Питання · {data.length} з відповідями</h1>
-      <p className="muted">Які питання найважчі для учасників і де найчастіше потрібен переклад.</p>
-      <input className="search" placeholder="Пошук…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h1>{fmt(t.questionsTitle, { n: data.length })}</h1>
+      <p className="muted">{t.questionsHint}</p>
+      <input className="search" placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
               {th('qid', '#')}
-              <th>Питання</th>
-              {th('n', 'Спроб')}
-              {th('users', 'Учасників')}
-              {th('errors', 'Помилок')}
-              {th('translation', 'З перекладом')}
+              <th>{t.colQuestion}</th>
+              {th('n', t.colAttempts)}
+              {th('users', t.colMembers)}
+              {th('errors', t.colErrors)}
+              {th('translation', t.colTranslated)}
             </tr>
           </thead>
           <tbody>

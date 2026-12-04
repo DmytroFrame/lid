@@ -9,6 +9,7 @@ import { useLiveActive } from '@/lib/live';
 import { prefetchTranslations } from '@/lib/questions';
 import { getState, useStore } from '@/lib/store';
 import { Home } from '@/features/home/HomeScreen';
+import { usePushSync } from '@/lib/push';
 import { Onboarding } from '@/features/onboarding/OnboardingScreen';
 import type { Mode } from '@/features/practice/PracticeScreen';
 
@@ -54,6 +55,7 @@ export function App() {
   const [location, navigate] = useLocation();
   const topic = new URLSearchParams(useSearch()).get('topic');
   const liveActive = useLiveActive();
+  usePushSync();
 
   useEffect(() => {
     window.scrollTo(0, 0);

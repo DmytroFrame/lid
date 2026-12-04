@@ -1816,3 +1816,33 @@ html.lite .spinner {
 .version {
   font-variant-numeric: tabular-nums;
 }
+
+/* Notifications */
+.setting-hint {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.push-enable {
+  width: 100%;
+  margin: 4px 0;
+}
+.push-note {
+  margin: 4px 0;
+}
+.push-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-top: 8px;
+}
+.push-prompt-title {
+  font-weight: 800;
+  font-size: 17px;
+}
+.push-prompt p {
+  margin: 6px 0 4px;
+}

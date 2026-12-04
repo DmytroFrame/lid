@@ -1,8 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import solutions from '@lid/api/data/solutions.json';
 import type { LiveCommand, LiveMessage, LivePerson, LivePhase, LiveState } from '@lid/shared/live';
+import { pushText } from '@lid/shared/push';
+import { deliver, PUSH_SLICE, scheduledJobs, type PushEnv, type PushJob } from './push';
+import { vapidPublicKey } from './webpush';
 
-type Env = { DB: D1Database; LIVE: DurableObjectNamespace<LiveRoom> };
+type Env = PushEnv & { LIVE: DurableObjectNamespace<LiveRoom> };
 
 /** Attached to each socket; survives hibernation. */
 type Peer = (LivePerson & { role: 'student' | 'teacher' }) | null;
@@ -27,6 +30,8 @@ const SESSION_TTL_MS = 3 * 60 * 60 * 1000;
 const MAX_SOCKETS = 1000;
 /** Votes arriving within this window go out as one broadcast instead of one each. */
 const VOTE_BROADCAST_MS = 200;
+/** A teacher restarting a session doesn't notify the class again within this time (per teacher). */
+const LIVE_ALERT_COOLDOWN_MS = 20 * 60 * 1000;
 
 async function sha256(text: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -65,6 +70,22 @@ export class LiveRoom extends DurableObject<Env> {
     if (url.pathname.endsWith('/admin/end') && request.method === 'POST') {
       await this.save({ ...IDLE });
       await this.broadcast();
+      return Response.json({ ok: true });
+    }
+    // Notifications. These paths are reachable only through service bindings (the app's /api/live route
+    // forwards WebSocket upgrades of its own path only).
+    if (url.pathname === '/push/key') {
+      if (!this.env.VAPID_PRIVATE_JWK) return Response.json({ error: 'push not configured' }, { status: 503 });
+      return Response.json({ key: vapidPublicKey(this.env.VAPID_PRIVATE_JWK) });
+    }
+    if (url.pathname === '/admin/push' && request.method === 'POST') {
+      if (!this.env.VAPID_PRIVATE_JWK) return Response.json({ error: 'push not configured' }, { status: 503 });
+      const { ids, payload, logId } = await request.json<Pick<PushJob, 'ids' | 'payload' | 'logId'>>();
+      await this.enqueue([{ ids, payload, logId, ttl: 24 * 3600, urgency: 'normal' }]);
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === '/push/enqueue' && request.method === 'POST') {
+      await this.enqueue(await request.json<PushJob[]>());
       return Response.json({ ok: true });
     }
     if (url.pathname.endsWith('/admin/state')) {
@@ -133,6 +154,7 @@ export class LiveRoom extends DurableObject<Env> {
           return;
         }
         Object.assign(room, { ...IDLE, phase: 'waiting', sessionId: crypto.randomUUID(), teacher: this.person(peer) });
+        this.ctx.waitUntil(this.alertClass(room.teacher!));
         break;
       case 'ask':
         if (room.phase === 'idle' || !(cmd.qid in SOLUTIONS)) return;
@@ -165,6 +187,54 @@ export class LiveRoom extends DurableObject<Env> {
 
   async webSocketError() {
     await this.broadcast();
+  }
+
+  /** Pushes "live test started" to subscribed students who are not in the app right now. */
+  private async alertClass(teacher: LivePerson) {
+    if (!this.env.VAPID_PRIVATE_JWK) return;
+    const key = `liveAlert:${teacher.id}`;
+    if (Date.now() - ((await this.ctx.storage.get<number>(key)) ?? 0) < LIVE_ALERT_COOLDOWN_MS) return;
+    await this.ctx.storage.put(key, Date.now());
+    const online = new Set(this.authed().map((ws) => (ws.deserializeAttachment() as NonNullable<Peer>).id));
+    const { results } = await this.env.DB.prepare(
+      'SELECT s.id, s.user_id, s.lang FROM push_subs s JOIN users u ON u.id = s.user_id WHERE s.live_alerts = 1 AND u.banned = 0 AND s.user_id != ?',
+    )
+      .bind(teacher.id)
+      .all<{ id: string; user_id: string; lang: string }>();
+    const byLang = new Map<string, string[]>();
+    for (const r of results) if (!online.has(r.user_id)) byLang.set(r.lang, [...(byLang.get(r.lang) ?? []), r.id]);
+    const queued = [...byLang.values()].reduce((n, ids) => n + ids.length, 0);
+    if (!queued) return;
+    const logId = crypto.randomUUID();
+    const en = pushText('en', 'live', { name: teacher.name });
+    await this.env.DB.prepare('INSERT INTO push_log (id, ts, kind, title, body, audience, queued) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(logId, Date.now(), 'live', en.title, en.body, 'offline', queued)
+      .run();
+    // Short TTL and high urgency: an alert for a test that already ended is useless.
+    await this.enqueue(
+      [...byLang].map(([lang, ids]) => ({ ids, payload: pushText(lang, 'live', { name: teacher.name }), ttl: 1800, urgency: 'high' as const, logId })),
+    );
+  }
+
+  /** Adds jobs to the persistent delivery queue; the alarm sends them slice by slice. */
+  private async enqueue(jobs: PushJob[]) {
+    const queue = [...((await this.ctx.storage.get<PushJob[]>('pushq')) ?? []), ...jobs.filter((j) => j.ids.length)];
+    await this.ctx.storage.put('pushq', queue);
+    if (queue.length && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now());
+  }
+
+  async alarm() {
+    const queue = (await this.ctx.storage.get<PushJob[]>('pushq')) ?? [];
+    const job = queue[0];
+    if (!job) return;
+    const slice = job.ids.splice(0, PUSH_SLICE);
+    if (!job.ids.length) queue.shift();
+    await this.ctx.storage.put('pushq', queue);
+    const { sent, failed } = await deliver(this.env, slice, job);
+    if (job.logId) {
+      await this.env.DB.prepare('UPDATE push_log SET sent = sent + ?, failed = failed + ? WHERE id = ?').bind(sent, failed, job.logId).run();
+    }
+    if (queue.length) await this.ctx.storage.setAlarm(Date.now() + 250);
   }
 
   private person(p: NonNullable<Peer>): LivePerson {
@@ -235,4 +305,12 @@ export class LiveRoom extends DurableObject<Env> {
 
 export default {
   fetch: () => new Response('not found', { status: 404 }),
+  /** Every 15 minutes: daily reminders and streak alerts that are due in each device's local time. */
+  async scheduled(_event, env, ctx) {
+    if (!env.VAPID_PRIVATE_JWK) return;
+    const jobs = await scheduledJobs(env);
+    if (!jobs.length) return;
+    const room = env.LIVE.get(env.LIVE.idFromName('global'));
+    ctx.waitUntil(room.fetch('https://live/push/enqueue', { method: 'POST', body: JSON.stringify(jobs) }));
+  },
 } satisfies ExportedHandler<Env>;

@@ -1,7 +1,8 @@
 import { zValidator } from '@hono/zod-validator';
 import type { ValidationTargets } from 'hono';
 import { z } from 'zod';
-import { AVATAR_COLORS, MAX_BATCH, NAME_MAX, TR_LANGS } from '@lid/shared/constants';
+import { AVATAR_COLORS, MAX_BATCH, NAME_MAX, TR_LANGS, UI_LANGS } from '@lid/shared/constants';
+import { isPushEndpoint, isTimeZone } from '@lid/shared/push';
 import { isQid } from './lib/catalog';
 
 /** Validates a request part; failures answer a uniform 400 without echoing the schema. */
@@ -118,4 +119,18 @@ export const vocabBody = z.object({
       }),
     )
     .max(MAX_BATCH),
+});
+
+const b64url = (min: number, max: number) => z.string().min(min).max(max).regex(/^[A-Za-z0-9_-]+=*$/);
+export const pushEndpoint = z.string().max(1000).refine(isPushEndpoint);
+
+/** A browser PushSubscription plus this device's notification settings. */
+export const pushBody = z.object({
+  endpoint: pushEndpoint,
+  keys: z.object({ p256dh: b64url(80, 100), auth: b64url(16, 32) }),
+  tz: z.string().max(64).refine(isTimeZone),
+  lang: z.enum(UI_LANGS),
+  remindAt: z.number().int().min(0).max(24 * 60 - 1).nullable(),
+  streakAlerts: z.boolean(),
+  liveAlerts: z.boolean(),
 });

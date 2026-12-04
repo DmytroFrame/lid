@@ -86,6 +86,32 @@ const tr = await call('/translate?to=uk&qid=1&w=Mai');
 check('translate: valid word → 200 (or 503 without AI locally)', [200, 503].includes(tr.status), JSON.stringify(tr.json));
 check('hint: prototype qid → 400', (await call('/hint/uk/__proto__')).status === 400);
 
+// --- push notifications (sending needs a real browser; here: subscription handling and validation)
+const fakeKeys = { p256dh: `B${randomBytes(64).toString('base64url')}`.slice(0, 87), auth: randomBytes(16).toString('base64url') };
+const sub = (extra = {}) => ({
+  endpoint: `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
+  keys: fakeKeys,
+  tz: 'Europe/Berlin',
+  lang: 'uk',
+  remindAt: 1080,
+  streakAlerts: true,
+  liveAlerts: true,
+  ...extra,
+});
+const key = await call('/push/key');
+check('push: public key (or 503 when not configured)', (key.status === 200 && key.json.key.length === 87) || key.status === 503, JSON.stringify(key));
+check('push: subscribe needs auth', (await call('/push', { method: 'PUT', body: sub() })).status === 401);
+check('push: non-push-service endpoint → 400', (await call('/push', { method: 'PUT', token: a.token, body: sub({ endpoint: 'https://evil.example.com/x' }) })).status === 400);
+check('push: internal URL → 400', (await call('/push', { method: 'PUT', token: a.token, body: sub({ endpoint: 'http://localhost:8788/api/admin' }) })).status === 400);
+check('push: bad time zone → 400', (await call('/push', { method: 'PUT', token: a.token, body: sub({ tz: 'Mars/Olympus' }) })).status === 400);
+check('push: bad reminder time → 400', (await call('/push', { method: 'PUT', token: a.token, body: sub({ remindAt: 5000 }) })).status === 400);
+const mine = sub();
+check('push: subscribe', (await call('/push', { method: 'PUT', token: a.token, body: mine })).status === 200);
+check('push: update preferences', (await call('/push', { method: 'PUT', token: a.token, body: { ...mine, remindAt: null, lang: 'de' } })).status === 200);
+check('push: test notification for unknown device → 404', (await call('/push/test', { method: 'POST', token: a.token, body: { endpoint: sub().endpoint } })).status === 404);
+check('push: unsubscribe', (await call('/push', { method: 'DELETE', token: a.token, body: { endpoint: mine.endpoint } })).status === 200);
+check('push: subscribe again (removed with the account below)', (await call('/push', { method: 'PUT', token: a.token, body: sub() })).status === 200);
+
 // --- account deletion
 check('delete account', (await call('/me', { method: 'DELETE', token: a.token })).status === 200);
 check('deleted account cannot authenticate', (await call('/me', { token: a.token })).status === 401);

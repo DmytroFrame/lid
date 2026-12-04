@@ -33,6 +33,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Push notification handlers (public/push-sw.js).
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}', 'data/questions.json', 'licenses.txt'],
         navigateFallbackDenylist: [/^\/api\//, /^\/licenses\.txt$/],
         runtimeCaching: [

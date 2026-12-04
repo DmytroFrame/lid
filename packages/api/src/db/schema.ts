@@ -143,3 +143,47 @@ export const rateLimits = sqliteTable('rate_limits', {
   n: integer().notNull(),
   expiresAt: integer('expires_at').notNull(),
 });
+
+/** Web Push subscriptions: one row per device (browser endpoint), with that device's reminder settings. */
+export const pushSubs = sqliteTable(
+  'push_subs',
+  {
+    id: text().primaryKey(),
+    userId: text('user_id').notNull(),
+    endpoint: text().notNull().unique(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    /** IANA time zone of the device, so reminders arrive in the user's evening. */
+    tz: text().notNull(),
+    /** Interface language the notifications are written in. */
+    lang: text().notNull(),
+    /** Daily reminder time in minutes after local midnight; null = off. */
+    remindAt: integer('remind_at'),
+    streakAlerts: integer('streak_alerts', { mode: 'boolean' }).notNull().default(true),
+    liveAlerts: integer('live_alerts', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    /** Local day each scheduled notification was last sent (at most one of each per day). */
+    sentDaily: text('sent_daily'),
+    sentStreak1: text('sent_streak1'),
+    sentStreak2: text('sent_streak2'),
+  },
+  (t) => [index('push_subs_user').on(t.userId)],
+);
+
+/** Broadcasts and live-test alerts with their delivery counts (scheduled reminders are not logged). */
+export const pushLog = sqliteTable(
+  'push_log',
+  {
+    id: text().primaryKey(),
+    ts: integer().notNull(),
+    kind: text({ enum: ['live', 'broadcast'] }).notNull(),
+    title: text().notNull(),
+    body: text().notNull(),
+    audience: text().notNull(),
+    queued: integer().notNull().default(0),
+    sent: integer().notNull().default(0),
+    failed: integer().notNull().default(0),
+  },
+  (t) => [index('push_log_ts').on(t.ts)],
+);

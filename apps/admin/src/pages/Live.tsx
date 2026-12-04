@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { api } from '../api';
+import { fmt, locale, useT } from '../i18n';
 import { useData } from '../useData';
 
 type LiveData = {
@@ -17,10 +18,11 @@ type LiveData = {
     voters: { id: string; name: string; emoji: string; choice: number }[];
   }[];
 };
-const PHASES: Record<string, string> = { idle: 'не йде', waiting: 'вчитель обирає питання', question: 'йде голосування', results: 'показ результатів' };
+const PHASES = { idle: 'phaseIdle', waiting: 'phaseWaiting', question: 'phaseQuestion', results: 'phaseResults' } as const;
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 export function Live() {
+  const t = useT();
   const { data, error, reload } = useData<LiveData>('/live');
   useEffect(() => {
     const t = setInterval(reload, 5000);
@@ -31,32 +33,26 @@ export function Live() {
   const s = data.state;
   return (
     <div>
-      <h1>Живий тест</h1>
+      <h1>{t.navLive}</h1>
       <section className="panel live-now">
         <div>
-          <b>Зараз:</b> {PHASES[s.phase] ?? s.phase}
-          {s.teacher && (
-            <>
-              {' '}
-              · веде {s.teacher.emoji} {s.teacher.name}
-            </>
-          )}{' '}
-          · 👥 {s.online} онлайн
+          <b>{t.now}</b> {s.phase in PHASES ? t[PHASES[s.phase as keyof typeof PHASES]] : s.phase}
+          {s.teacher && <> · {fmt(t.ledBy, { who: `${s.teacher.emoji} ${s.teacher.name}` })}</>} · 👥 {fmt(t.online, { n: s.online })}
         </div>
         {s.phase !== 'idle' && (
-          <button className="danger" onClick={() => confirm('Примусово завершити тест для всіх?') && api('/live/end', { method: 'POST' }).then(reload)}>
-            Завершити тест
+          <button className="danger" onClick={() => confirm(t.endConfirm) && api('/live/end', { method: 'POST' }).then(reload)}>
+            {t.endTest}
           </button>
         )}
       </section>
-      <h2>Історія раундів</h2>
-      {data.rounds.length === 0 && <p className="muted">Ще не було жодного раунду.</p>}
+      <h2>{t.roundsHistory}</h2>
+      {data.rounds.length === 0 && <p className="muted">{t.noRounds}</p>}
       {data.rounds.map((r) => {
         const total = r.counts.reduce((a, b) => a + b, 0);
         return (
           <section key={r.id} className="panel round">
             <div className="muted small">
-              {new Date(r.startedAt).toLocaleString('uk')} · {r.teacher} · {total} голосів
+              {new Date(r.startedAt).toLocaleString(locale())} · {r.teacher} · {fmt(t.votes, { n: total })}
             </div>
             <h3>
               #{r.qid} {r.text}

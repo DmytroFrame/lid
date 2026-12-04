@@ -7,6 +7,7 @@ import { answersRoutes } from './routes/answers';
 import { leaderboardRoutes } from './routes/leaderboard';
 import { liveRoutes } from './routes/live';
 import { progressRoutes } from './routes/progress';
+import { pushRoutes } from './routes/push';
 import { usersRoutes } from './routes/users';
 
 export const app = new Hono<AppEnv>()
@@ -26,6 +27,7 @@ export const app = new Hono<AppEnv>()
   .route('/', progressRoutes)
   .route('/', aiRoutes)
   .route('/', liveRoutes)
+  .route('/', pushRoutes)
   .notFound((c) => c.json({ error: 'not found' }, 404))
   .onError((e, c) => {
     console.error('Unhandled error', e);

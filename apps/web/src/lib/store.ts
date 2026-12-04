@@ -1,11 +1,24 @@
 import { useRef, useSyncExternalStore } from 'react';
 import { TR_LANGS, UI_LANGS, type Lang, type UiLang } from '@lid/shared/constants';
+import { DEFAULT_REMIND_AT } from '@lid/shared/push';
 import type { VocabWord } from '@/lib/vocab';
 
 export type Profile = { id: string; secret: string; name: string; emoji: string; color: number };
 /** '2014': numbering and answer order of older printed catalogues (Stand 2013/2014, EinbTestV Anlage 1). */
 export type Numbering = '2025' | '2014';
-export type Settings = { uiLang: UiLang; trLang: Lang; state: string | null; hintSeen: boolean; numbering: Numbering; vibration: boolean };
+/** Notification preferences of this device (sent to the server with the push subscription). */
+export type PushPrefs = { remindAt: number | null; streakAlerts: boolean; liveAlerts: boolean };
+export type Settings = {
+  uiLang: UiLang;
+  trLang: Lang;
+  state: string | null;
+  hintSeen: boolean;
+  numbering: Numbering;
+  vibration: boolean;
+  push: PushPrefs;
+  /** The home-screen card offering notifications was closed. */
+  pushPromptDismissed: boolean;
+};
 /** Leitner-style progress per question. `box` grows with consecutive correct answers. */
 export type QProgress = { c: number; w: number; box: number; last: number; lastOk: boolean };
 /** `ok` is only for local display; the server decides correctness itself. */
@@ -55,7 +68,16 @@ function load(): State {
   const fallback: State = {
     profiles: [],
     activeId: null,
-    settings: { uiLang: detectUiLang(), trLang: detectTrLang(), state: null, hintSeen: false, numbering: '2025', vibration: true },
+    settings: {
+      uiLang: detectUiLang(),
+      trLang: detectTrLang(),
+      state: null,
+      hintSeen: false,
+      numbering: '2025',
+      vibration: true,
+      push: { remindAt: DEFAULT_REMIND_AT, streakAlerts: true, liveAlerts: true },
+      pushPromptDismissed: false,
+    },
     progress: {},
     queue: {},
     stats: {},

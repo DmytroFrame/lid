@@ -1,5 +1,6 @@
 import { BarChart } from '../BarChart';
 import { pct } from '../api';
+import { fmt, locale, useT } from '../i18n';
 import { useData } from '../useData';
 
 type Overview = {
@@ -11,13 +12,14 @@ type Overview = {
   liveRounds: number;
 };
 
-const KINDS: Record<string, string> = { w3: 'Переклади слів', q: 'Переклади питань', h: 'Підказки', w2: 'Старі переклади слів', w: 'Старі переклади слів' };
+const KINDS = { w3: 'kindWords', q: 'kindQuestions', h: 'kindHints', w2: 'kindOldWords', w: 'kindOldWords' } as const;
 
 function lastDays(n: number) {
   return Array.from({ length: n }, (_, i) => new Date(Date.now() - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
 }
 
 export function Dashboard() {
+  const t = useT();
   const { data, error } = useData<Overview>('/overview');
   if (error) return <p className="error">{error}</p>;
   if (!data) return <div className="spinner" />;
@@ -27,41 +29,45 @@ export function Dashboard() {
   const { users: u, answers: a } = data;
   return (
     <div>
-      <h1>Огляд</h1>
+      <h1>{t.navDashboard}</h1>
       <div className="tiles">
-        <Tile label="Учасників" value={u.users} sub={`${u.teachers} вчителів · ${u.banned} заблоковано`} />
-        <Tile label="Активні за 24 год" value={u.active1} sub={`${u.active7} за 7 днів`} />
-        <Tile label="Відповідей" value={a.answers} sub={`${pct(a.correct, a.answers)} правильних`} />
-        <Tile label="З перекладом" value={pct(a.translated, a.answers)} sub={`${a.translated} відповідей`} />
-        <Tile label="Раундів живого тесту" value={data.liveRounds} />
+        <Tile label={t.members} value={u.users} sub={fmt(t.membersSub, { teachers: u.teachers, banned: u.banned })} />
+        <Tile label={t.active24h} value={u.active1} sub={fmt(t.active7d, { n: u.active7 })} />
+        <Tile label={t.answers} value={a.answers} sub={fmt(t.correctShare, { p: pct(a.correct, a.answers) })} />
+        <Tile label={t.withTranslation} value={pct(a.translated, a.answers)} sub={fmt(t.answersN, { n: a.translated })} />
+        <Tile label={t.liveRounds} value={data.liveRounds} />
       </div>
       <section className="panel">
-        <h2>Відповіді за 14 днів</h2>
+        <h2>{t.answers14d}</h2>
         <BarChart
           rows={days.map((d) => ({
-            label: d.slice(5),
+            label: new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'numeric' }),
             values: { plain: (perDay.get(d)?.n ?? 0) - (perDay.get(d)?.translated ?? 0), tr: perDay.get(d)?.translated ?? 0 },
           }))}
           series={[
-            { key: 'plain', label: 'Без перекладу', color: 'var(--series-1)' },
-            { key: 'tr', label: 'З перекладом', color: 'var(--series-2)' },
+            { key: 'plain', label: t.noTranslation, color: 'var(--series-1)' },
+            { key: 'tr', label: t.withTranslation, color: 'var(--series-2)' },
           ]}
         />
       </section>
       <div className="two-col">
         <section className="panel">
-          <h2>Генерації AI за день</h2>
-          <BarChart rows={days.map((d) => ({ label: d.slice(5), values: { n: ai.get(d) ?? 0 } }))} series={[{ key: 'n', label: 'Генерацій', color: 'var(--series-1)' }]} height={140} />
+          <h2>{t.aiPerDay}</h2>
+          <BarChart
+            rows={days.map((d) => ({ label: new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'numeric' }), values: { n: ai.get(d) ?? 0 } }))}
+            series={[{ key: 'n', label: t.generations, color: 'var(--series-1)' }]}
+            height={140}
+          />
         </section>
         <section className="panel">
-          <h2>AI-кеш</h2>
-          {data.cacheKinds.length === 0 && <p className="muted">Поки порожній — переклади ще не генерувалися.</p>}
+          <h2>{t.aiCache}</h2>
+          {data.cacheKinds.length === 0 && <p className="muted">{t.aiCacheEmpty}</p>}
           <div className="table-wrap">
             <table>
               <tbody>
                 {data.cacheKinds.map((k) => (
                   <tr key={k.kind}>
-                    <td>{KINDS[k.kind] ?? k.kind}</td>
+                    <td>{k.kind in KINDS ? t[KINDS[k.kind as keyof typeof KINDS]] : k.kind}</td>
                     <td className="num">{k.n}</td>
                   </tr>
                 ))}

@@ -614,6 +614,7 @@ tr.banned {
     -webkit-backdrop-filter: blur(16px);
   }
   .sidebar > .brand,
+  .sidebar .lang-select,
   .sidebar .version,
   .sidebar .logout {
     display: none;
@@ -733,4 +734,53 @@ tr.banned {
   .login {
     margin-top: 12vh;
   }
+}
+
+/* Language picker and notifications page */
+.lang-select {
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.sidebar .lang-select {
+  margin: 0 10px 8px;
+}
+.login .lang-select {
+  align-self: center;
+}
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 7px 10px;
+  resize: vertical;
+}
+.compose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 640px;
+}
+.compose .row {
+  align-items: center;
+}
+.notif-preview {
+  display: flex;
+  gap: 10px;
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.notif-preview img {
+  border-radius: 5px;
+  margin-top: 2px;
+}
+.notif-preview p,
+.push-log p {
+  margin: 2px 0 6px;
+}
+.push-log b {
+  display: block;
+  margin-top: 6px;
 }

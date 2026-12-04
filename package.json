@@ -2,6 +2,8 @@
   "name": "lid-trainer",
   "private": true,
   "version": "1.0.0",
+  "description": "Leben in Deutschland trainer: PWA for the German citizenship test, on Cloudflare",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "npm run dev -w @lid/web",
@@ -9,7 +11,7 @@
     "dev:local": "npm run build && node scripts/dev-local.mjs",
     "build": "npm run build -w @lid/web && npm run build -w @lid/admin",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "node tests/api-smoke.mjs && node tests/live-smoke.mjs",
+    "test": "npm run test:push && npm run test:reset && node tests/api-smoke.mjs && npm run test:reset && node tests/live-smoke.mjs",
     "test:api": "node tests/api-smoke.mjs",
     "test:live": "node tests/live-smoke.mjs",
     "db:generate": "npm run db:generate -w @lid/api",
@@ -18,7 +20,9 @@
     "deploy": "npm run deploy -w @lid/live && npm run db:migrate:remote && npm run deploy -w @lid/web && npm run deploy -w @lid/admin",
     "deploy:web": "npm run deploy -w @lid/web",
     "deploy:admin": "npm run deploy -w @lid/admin",
-    "deploy:live": "npm run deploy -w @lid/live"
+    "deploy:live": "npm run deploy -w @lid/live",
+    "test:push": "tsx tests/push-unit.ts",
+    "test:reset": "cd apps/web && wrangler d1 execute lid-db --local --persist-to ../../.wrangler/state --command \"DELETE FROM rate_limits\" > /dev/null"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
@@ -38,7 +42,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.170.0",
+    "tsx": "^4.23.15"
   },
   "workspaces": [
     "apps/*",

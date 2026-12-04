@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { activeExams, activeProfile, setState, updateSettings, useStore, type Numbering } from '@/lib/store';
 import { accuracy, displayStats, flush, pullProgress, refreshStats } from '@/lib/sync';
 import { useT } from '@/i18n';
+import { NotificationSettings } from '@/features/notifications/NotificationSettings';
 
 export function Profile({ onAddProfile }: { onAddProfile: () => void }) {
   const t = useT();
@@ -114,6 +115,11 @@ export function Profile({ onAddProfile }: { onAddProfile: () => void }) {
             <span>{e.score >= 17 ? '✅' : '❌'}</span>
           </div>
         ))}
+      </section>
+
+      <h3>{t.notifications}</h3>
+      <section className="card settings">
+        <NotificationSettings />
       </section>
 
       <h3>{t.settings}</h3>

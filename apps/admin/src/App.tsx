@@ -2,20 +2,25 @@ import { useEffect, useState } from 'react';
 import { api, getToken, setToken } from './api';
 import { Ai } from './pages/Ai';
 import { Dashboard } from './pages/Dashboard';
+import { ADMIN_LANGS, setLang, useLang, useT, type AdminLang } from './i18n';
 import { Live } from './pages/Live';
+import { Push } from './pages/Push';
 import { Questions } from './pages/Questions';
 import { Users } from './pages/Users';
 
 const PAGES = [
-  { id: 'dashboard', label: 'Огляд', icon: '📊', Component: Dashboard },
-  { id: 'users', label: 'Учасники', icon: '👥', Component: Users },
-  { id: 'questions', label: 'Питання', icon: '❓', Component: Questions },
-  { id: 'live', label: 'Живий тест', icon: '🎤', Component: Live },
-  { id: 'ai', label: 'AI та кеш', icon: '🤖', Component: Ai },
+  { id: 'dashboard', label: 'navDashboard', icon: '📊', Component: Dashboard },
+  { id: 'users', label: 'navUsers', icon: '👥', Component: Users },
+  { id: 'questions', label: 'navQuestions', icon: '❓', Component: Questions },
+  { id: 'live', label: 'navLive', icon: '🎤', Component: Live },
+  { id: 'push', label: 'navPush', icon: '🔔', Component: Push },
+  { id: 'ai', label: 'navAi', icon: '🤖', Component: Ai },
 ] as const;
 type PageId = (typeof PAGES)[number]['id'];
 
 export function App() {
+  const t = useT();
+  const lang = useLang();
   const [authed, setAuthed] = useState(!!getToken());
   const [page, setPage] = useState<PageId>(() => (location.hash.slice(1) as PageId) || 'dashboard');
 
@@ -32,14 +37,14 @@ export function App() {
 
   const Current = PAGES.find((p) => p.id === page)?.Component ?? Dashboard;
   const logout = () => {
-    if (!confirm('Вийти з адмін-панелі на цьому пристрої?')) return;
+    if (!confirm(t.signOutConfirm)) return;
     setToken(null);
     setAuthed(false);
   };
   const version = (
     <>
       v{__APP_VERSION__} ({__APP_COMMIT__}) ·{' '}
-      {new Date(__BUILD_TIME__).toLocaleString('uk', { dateStyle: 'medium', timeStyle: 'short' })}
+      {new Date(__BUILD_TIME__).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}
     </>
   );
   return (
@@ -47,22 +52,26 @@ export function App() {
       {/* Phones: a top bar with brand and sign-out; the sidebar turns into a bottom tab bar. */}
       <header className="topbar">
         <Brand />
-        <button className="small" onClick={logout}>
-          Вийти
-        </button>
+        <span className="row">
+          <LangSelect />
+          <button className="small" onClick={logout}>
+            {t.signOut}
+          </button>
+        </span>
       </header>
       <aside className="sidebar">
         <Brand />
         <nav>
           {PAGES.map((p) => (
             <button key={p.id} className={page === p.id ? 'active' : ''} onClick={() => setPage(p.id)}>
-              <span className="nav-icon">{p.icon}</span> <span className="nav-label">{p.label}</span>
+              <span className="nav-icon">{p.icon}</span> <span className="nav-label">{t[p.label]}</span>
             </button>
           ))}
         </nav>
+        <LangSelect />
         <p className="version muted small">{version}</p>
         <button className="logout" onClick={logout}>
-          Вийти
+          {t.signOut}
         </button>
       </aside>
       <main className="content">
@@ -81,7 +90,21 @@ function Brand() {
   );
 }
 
+function LangSelect() {
+  const t = useT();
+  return (
+    <select className="lang-select" aria-label={t.language} value={useLang()} onChange={(e) => setLang(e.target.value as AdminLang)}>
+      {Object.entries(ADMIN_LANGS).map(([code, label]) => (
+        <option key={code} value={code}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function Login({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -98,7 +121,7 @@ function Login({ onDone }: { onDone: () => void }) {
           onDone();
         } catch (err) {
           setError(
-            (err as Error).message === 'too many attempts' ? 'Забагато спроб. Спробуйте за 15 хвилин.' : 'Неправильний пароль',
+            (err as Error).message === 'too many attempts' ? t.tooManyAttempts : t.wrongPassword,
           );
         } finally {
           setBusy(false);
@@ -112,15 +135,16 @@ function Login({ onDone }: { onDone: () => void }) {
       <input
         type="password"
         autoComplete="current-password"
-        placeholder="Пароль адміністратора"
+        placeholder={t.password}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoFocus
       />
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy || !password}>
-        Увійти
+        {t.signIn}
       </button>
+      <LangSelect />
     </form>
   );
 }

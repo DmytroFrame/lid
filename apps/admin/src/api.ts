@@ -41,12 +41,15 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body;
 }
 
+import { fmt, tNow } from './i18n';
+
 export const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '–');
 export const ago = (ms: number | null) => {
   if (!ms) return '—';
   const min = Math.round((Date.now() - ms) / 60000);
-  if (min < 1) return 'щойно';
-  if (min < 60) return `${min} хв тому`;
+  const t = tNow();
+  if (min < 1) return t.justNow;
+  if (min < 60) return fmt(t.minAgo, { n: min });
   const h = Math.round(min / 60);
-  return h < 48 ? `${h} год тому` : `${Math.round(h / 24)} дн тому`;
+  return h < 48 ? fmt(t.hAgo, { n: h }) : fmt(t.dAgo, { n: Math.round(h / 24) });
 };

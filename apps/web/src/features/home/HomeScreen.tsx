@@ -7,6 +7,7 @@ import { poolFor, useQuestions } from '@/lib/questions';
 import { activeCards, activeProfile, activeProgress, useStore } from '@/lib/store';
 import { accuracy, displayStats, refreshStats } from '@/lib/sync';
 import { useT } from '@/i18n';
+import { PushPrompt } from '@/features/notifications/NotificationSettings';
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 let deferredInstall: InstallEvent | null = null;
@@ -61,6 +62,9 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      {/* Offered once the learner has started, not on the first screen they ever see. */}
+      <PushPrompt show={stats.streak > 0 || Object.keys(progress).length >= 10} />
 
       {stats.role === 'teacher' && (
         <Link href="/teach" className="big-action teach">

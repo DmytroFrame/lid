@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AVATAR_COLORS } from '@lid/shared/constants';
 import { ago, api, pct } from '../api';
+import { fmt, locale, useT } from '../i18n';
 import { useData } from '../useData';
 
 type UserRow = {
@@ -44,6 +45,7 @@ export function Avatar({ emoji, color, size = 28 }: { emoji: string; color: numb
 }
 
 export function Users() {
+  const t = useT();
   const { data, error, reload } = useData<UserRow[]>('/users');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'lastActive', desc: true });
@@ -69,20 +71,22 @@ export function Users() {
 
   return (
     <div>
-      <h1>Учасники · {data.length}</h1>
-      <input className="search" placeholder="Пошук за ім'ям або id…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h1>
+        {t.navUsers} · {data.length}
+      </h1>
+      <input className="search" placeholder={t.searchUsers} value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
-              {th('name', 'Учасник')}
-              <th>Роль</th>
-              {th('answersAll', 'Відповідей', true)}
-              {th('accuracy', 'Правильних', true)}
-              {th('translation', 'З перекладом', true)}
-              {th('streak', 'Стрік', true)}
-              {th('lastActive', 'Активність')}
-              {th('createdAt', 'Створено')}
+              {th('name', t.colMember)}
+              <th>{t.colRole}</th>
+              {th('answersAll', t.colAnswers, true)}
+              {th('accuracy', t.colCorrect, true)}
+              {th('translation', t.colTranslated, true)}
+              {th('streak', t.colStreak, true)}
+              {th('lastActive', t.colActive)}
+              {th('createdAt', t.colCreated)}
             </tr>
           </thead>
           <tbody>
@@ -94,15 +98,15 @@ export function Users() {
                   </span>
                 </td>
                 <td>
-                  {u.role === 'teacher' ? <span className="badge teacher">🎤 вчитель</span> : <span className="badge">учень</span>}
-                  {u.banned && <span className="badge banned">⛔ заблоковано</span>}
+                  {u.role === 'teacher' ? <span className="badge teacher">🎤 {t.teacher}</span> : <span className="badge">{t.student}</span>}
+                  {u.banned && <span className="badge banned">⛔ {t.banned}</span>}
                 </td>
                 <td className="num">{u.answersAll}</td>
                 <td className="num">{pct(u.total - u.wrong, u.total)}</td>
                 <td className="num">{pct(u.translated, u.answersAll)}</td>
                 <td className="num">🔥 {u.streak}</td>
                 <td>{ago(u.lastActive)}</td>
-                <td>{new Date(u.createdAt).toLocaleDateString('uk')}</td>
+                <td>{new Date(u.createdAt).toLocaleDateString(locale())}</td>
               </tr>
             ))}
           </tbody>
@@ -131,6 +135,7 @@ type Detail = {
 };
 
 function UserDetail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const t = useT();
   const { data, error, reload } = useData<Detail>(`/users/${id}`);
   const [name, setName] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -145,7 +150,7 @@ function UserDetail({ id, onClose, onChanged }: { id: string; onClose: () => voi
       reload();
       onChanged();
     } catch (e) {
-      setMsg(`Помилка: ${(e as Error).message}`);
+      setMsg(fmt(t.error, { e: (e as Error).message }));
     } finally {
       setBusy(false);
     }
@@ -172,58 +177,58 @@ function UserDetail({ id, onClose, onChanged }: { id: string; onClose: () => voi
             </header>
 
             <section>
-              <h3>Ім'я</h3>
+              <h3>{t.name}</h3>
               <div className="row">
                 <input value={name ?? data.profile.name} onChange={(e) => setName(e.target.value)} maxLength={24} />
-                <button disabled={busy || !name || name === data.profile.name} onClick={() => patch({ name }, 'Ім’я змінено')}>
-                  Зберегти
+                <button disabled={busy || !name || name === data.profile.name} onClick={() => patch({ name }, t.nameChanged)}>
+                  {t.save}
                 </button>
               </div>
             </section>
 
             <section>
-              <h3>Роль і доступ</h3>
+              <h3>{t.roleAccess}</h3>
               <div className="row">
-                <select value={data.profile.role} disabled={busy} onChange={(e) => patch({ role: e.target.value }, 'Роль змінено')}>
-                  <option value="student">Учень</option>
-                  <option value="teacher">Вчитель (може вести живий тест)</option>
+                <select value={data.profile.role} disabled={busy} onChange={(e) => patch({ role: e.target.value }, t.roleChanged)}>
+                  <option value="student">{t.roleStudent}</option>
+                  <option value="teacher">{t.roleTeacher}</option>
                 </select>
                 <button
                   className={data.profile.banned ? '' : 'danger'}
                   disabled={busy}
-                  onClick={() => patch({ banned: !data.profile.banned }, data.profile.banned ? 'Розблоковано' : 'Заблоковано')}
+                  onClick={() => patch({ banned: !data.profile.banned }, data.profile.banned ? t.unbannedDone : t.bannedDone)}
                 >
-                  {data.profile.banned ? 'Розблокувати' : 'Заблокувати'}
+                  {data.profile.banned ? t.unban : t.ban}
                 </button>
               </div>
-              <p className="muted small">Заблоковані можуть вчитися, але зникають з рейтингу й не бачать живих тестів.</p>
+              <p className="muted small">{t.banHint}</p>
             </section>
 
             <section className="facts">
               <div>
-                <b>{data.profile.total}</b> у рейтингу
+                <b>{data.profile.total}</b> {t.inRanking}
               </div>
               <div>
-                <b>{pct(data.profile.total - data.profile.wrong, data.profile.total)}</b> правильних
+                <b>{pct(data.profile.total - data.profile.wrong, data.profile.total)}</b> {t.correct}
               </div>
               <div>
-                <b>{data.questionsSeen}</b> різних питань
+                <b>{data.questionsSeen}</b> {t.distinctQuestions}
               </div>
               <div>
-                <b>{data.vocab}</b> слів у словнику
+                <b>{data.vocab}</b> {t.dictWords}
               </div>
               <div>
-                <b>{data.cards}</b> карток
+                <b>{data.cards}</b> {t.cards}
               </div>
               <div>
-                <b>🔥 {data.profile.bestStreak}</b> найкращий стрік
+                <b>🔥 {data.profile.bestStreak}</b> {t.bestStreak}
               </div>
             </section>
 
             <section>
-              <h3>Найважчі питання</h3>
+              <h3>{t.hardest}</h3>
               {data.weakest.length === 0 ? (
-                <p className="muted">Немає помилок</p>
+                <p className="muted">{t.noMistakes}</p>
               ) : (
                 <div className="table-wrap">
                   <table className="table compact">
@@ -245,38 +250,38 @@ function UserDetail({ id, onClose, onChanged }: { id: string; onClose: () => voi
             </section>
 
             <section>
-              <h3>Пробні іспити</h3>
+              <h3>{t.exams}</h3>
               {data.exams.length === 0 ? (
-                <p className="muted">Ще немає</p>
+                <p className="muted">{t.none}</p>
               ) : (
                 data.exams.map((e) => (
                   <div key={e.id} className="exam">
                     <b className={e.score >= 17 ? 'ok' : 'bad'}>
                       {e.score}/{e.total}
                     </b>{' '}
-                    {new Date(e.ts).toLocaleString('uk')} · ⏱ {Math.round(e.durationS / 60)} хв
+                    {new Date(e.ts).toLocaleString(locale())} · ⏱ {Math.round(e.durationS / 60)} {t.min}
                   </div>
                 ))
               )}
             </section>
 
             <section className="danger-zone">
-              <h3>Небезпечна зона</h3>
+              <h3>{t.dangerZone}</h3>
               <button
                 disabled={busy}
-                onClick={() => confirm('Скинути рейтинг і стрік? Історія навчання залишиться.') && act(() => api(`/users/${id}/reset`, { method: 'POST' }), 'Рейтинг скинуто')}
+                onClick={() => confirm(t.resetConfirm) && act(() => api(`/users/${id}/reset`, { method: 'POST' }), t.resetDone)}
               >
-                Скинути рейтинг
+                {t.reset}
               </button>
               <button
                 className="danger"
                 disabled={busy}
                 onClick={() =>
-                  confirm(`Видалити ${data.profile.name} разом з усіма даними? Це не можна скасувати.`) &&
-                  act(() => api(`/users/${id}`, { method: 'DELETE' }), 'Видалено').then(onClose)
+                  confirm(fmt(t.deleteConfirm, { name: data.profile.name })) &&
+                  act(() => api(`/users/${id}`, { method: 'DELETE' }), t.deleted).then(onClose)
                 }
               >
-                Видалити акаунт
+                {t.deleteAccount}
               </button>
             </section>
             {msg && <p className="toast">{msg}</p>}

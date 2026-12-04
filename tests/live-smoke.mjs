@@ -1,6 +1,6 @@
 // End-to-end check of the live test and the admin API against a running local stack (npm run dev:api).
 // Usage: node tests/live-smoke.mjs [app-url] [admin-url] [admin-password]
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createECDH, randomBytes, randomUUID } from 'node:crypto';
 
 const APP = process.argv[2] ?? 'http://localhost:8788';
 const ADMIN = process.argv[3] ?? 'http://localhost:8789';
@@ -50,6 +50,26 @@ const teacher = await register('Lehrer');
 const s1 = await register('Anna');
 const s2 = await register('Boris');
 const banned = await register('Spam');
+const offline = await register('Clara');
+
+/** Subscribes with a well-formed but fake FCM endpoint: delivery fails at the push service, which is fine here. */
+const subscribe = (user) =>
+  json(`${APP}/api/push`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${user.token}` },
+    body: JSON.stringify({
+      endpoint: `https://fcm.googleapis.com/fcm/send/${randomUUID()}`,
+      // A real P-256 key so encryption runs for real; only the push service rejects the made-up endpoint.
+      keys: { p256dh: createECDH('prime256v1').generateKeys().toString('base64url'), auth: randomBytes(16).toString('base64url') },
+      tz: 'Europe/Berlin',
+      lang: 'de',
+      remindAt: null,
+      streakAlerts: false,
+      liveAlerts: true,
+    }),
+  });
+check('offline student subscribes to live alerts', (await subscribe(offline)).status === 200);
+check('online student subscribes too', (await subscribe(s1)).status === 200);
 
 const login = await json(`${ADMIN}/api/login`, { method: 'POST', body: JSON.stringify({ password: PASSWORD }) });
 check('admin login', login.status === 200 && login.body.token, JSON.stringify(login));
@@ -102,6 +122,25 @@ check('end returns everyone to idle', true);
 const Z = await join(banned);
 await new Promise((r) => setTimeout(r, 400));
 check('banned user is rejected', Z.errors.includes('unauthorized') && !Z.state, JSON.stringify(Z.errors));
+
+/** Waits until the room's alarm has tried every device of a logged push (fake endpoints fail at FCM). */
+async function attempted(match) {
+  for (let i = 0; i < 40; i++) {
+    const entry = (await json(`${ADMIN}/api/push`, { headers: auth })).body.log.find(match);
+    if (entry && entry.sent + entry.failed === entry.queued) return entry;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+const liveAlert = await attempted((l) => l.kind === 'live');
+check('live alert sent to the offline subscriber only', liveAlert?.queued === 1, JSON.stringify(liveAlert));
+const stats = (await json(`${ADMIN}/api/push`, { headers: auth })).body.stats;
+// FCM answers 404/410 for the made-up endpoint, and the worker drops such subscriptions.
+check('subscription rejected by the push service is removed', stats.devices === 1 && stats.live === 1, JSON.stringify(stats));
+check('broadcast validation', (await json(`${ADMIN}/api/push/broadcast`, { method: 'POST', headers: auth, body: JSON.stringify({ title: '', body: 'x', audience: 'all' }) })).status === 400);
+const bc = await json(`${ADMIN}/api/push/broadcast`, { method: 'POST', headers: auth, body: JSON.stringify({ title: 'Morgen Test', body: 'Bitte pünktlich sein', audience: [offline.id, s1.id] }) });
+check('broadcast queued for subscribed devices', bc.status === 200 && bc.body.queued === 1, JSON.stringify(bc));
+check('broadcast delivery attempted', !!(await attempted((l) => l.kind === 'broadcast' && l.title === 'Morgen Test')));
+check('admin delete subscribed user', (await json(`${ADMIN}/api/users/${offline.id}`, { method: 'DELETE', headers: auth })).status === 200);
 
 const live = await json(`${ADMIN}/api/live`, { headers: auth });
 const round = live.body.rounds.find((r) => r.qid === '296');

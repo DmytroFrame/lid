@@ -17,3 +17,10 @@ new_sqlite_classes = ["LiveRoom"]
 binding = "DB"
 database_name = "lid-db"
 database_id = "979453e6-e80e-40b2-be34-bfd11b491f52"
+
+# Daily reminders and streak alerts (see src/push.ts). Secret: VAPID_PRIVATE_JWK (`npx @pushforge/builder vapid`).
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+APP_URL = "https://lid-dframe.pages.dev"

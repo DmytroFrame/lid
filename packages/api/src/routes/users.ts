@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { answers, cards, exams, users, vocab, weekly } from '../db/schema';
+import { answers, cards, exams, pushSubs, users, vocab, weekly } from '../db/schema';
 import type { AppEnv } from '../env';
 import { sha256 } from '../lib/crypto';
 import { clientDay, publicUser } from '../lib/time';
@@ -38,6 +38,7 @@ export const usersRoutes = new Hono<AppEnv>()
       db.delete(exams).where(eq(exams.userId, user.id)),
       db.delete(cards).where(eq(cards.userId, user.id)),
       db.delete(vocab).where(eq(vocab.userId, user.id)),
+      db.delete(pushSubs).where(eq(pushSubs.userId, user.id)),
       db.delete(users).where(eq(users.id, user.id)),
     ]);
     return c.json({ ok: true });
