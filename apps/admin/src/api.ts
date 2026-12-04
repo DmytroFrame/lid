@@ -1,17 +1,35 @@
 const TOKEN_KEY = 'lid-admin-token';
 
-export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
-export const setToken = (t: string | null) => (t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY));
+// localStorage, so the installed app stays signed in (30-day sliding session, renewed by the server).
+const read = () => {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+let token = read();
+export const getToken = () => token;
+export const setToken = (t: string | null) => {
+  token = t;
+  try {
+    if (t) localStorage.setItem(TOKEN_KEY, t);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Private mode: the session lasts as long as the page.
+  }
+};
 
 export class Unauthorized extends Error {}
 
-/** Admin API client. The session token lives in sessionStorage: closing the tab signs out. */
+/** Admin API client. Swaps in the renewed session token the server sends back. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set('Content-Type', 'application/json');
-  const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   const res = await fetch(`/api${path}`, { ...init, headers });
+  const renewed = res.headers.get('X-Admin-Token');
+  if (renewed && res.ok) setToken(renewed);
   if (res.status === 401 && path !== '/login') {
     setToken(null);
     // The app shell listens for this and shows the login screen (expired or revoked session).

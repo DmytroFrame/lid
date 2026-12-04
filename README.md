@@ -5,14 +5,14 @@ mock exam, flashcards, personal dictionary, leaderboard, streaks, long-press tra
 live classroom test run by a teacher. Built on Cloudflare Pages, Workers, D1, Durable Objects and Workers AI.
 
 - App: https://lid-dframe.pages.dev
-- Admin panel (desktop only, password): https://lid-dframe-admin.pages.dev
+- Admin panel (installable PWA for phone and desktop, password): https://lid-dframe-admin.pages.dev
 
 ## Repository layout (npm workspaces)
 
 ```
 apps/
   web/        learner PWA (React + Vite) and its Pages Functions entry (functions/api → @lid/api)
-  admin/      admin panel, a separate site (React + Vite) with its own Pages Functions (→ @lid/api/admin)
+  admin/      admin panel PWA, a separate site (React + Vite) with its own Pages Functions (→ @lid/api/admin)
   live/       Worker hosting the live-test Durable Object (WebSockets with hibernation)
 packages/
   api/        Hono API: routes, admin routes, Drizzle schema, Zod validation, D1 migrations, bundled catalogue data
@@ -59,6 +59,8 @@ sidebar, in the viewer's local time).
   server. Only the first attempt per question per day counts for the leaderboard (no farming by retrying).
 - **Live test**: every open app holds one WebSocket to a single Durable Object room (hibernation: idle sockets cost
   nothing). The teacher picks questions; students vote; results are logged to D1 (`live_rounds`).
+- **Admin sessions** are HMAC-signed with the admin password, last 30 days and are renewed (header
+  `X-Admin-Token`) while used, so the installed admin app stays signed in. Changing the password signs out every device.
 - **AI** (word/question translations, memory hints) is generated once per key, cached in D1 and on the device,
   limited per IP and globally per day.
 - **Updates**: the app checks for a new version every 5 minutes and when reopened, offers "Update", and applies it

@@ -31,35 +31,37 @@ export function Ai() {
       {!data ? (
         <div className="spinner" />
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Ключ</th>
-              <th>Результат</th>
-              <th>Створено</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {data.entries.map((e) => (
-              <tr key={e.key}>
-                <td>
-                  <code>{e.key}</code>
-                </td>
-                <td className="json">{JSON.stringify(e.result)}</td>
-                <td>{new Date(e.createdAt).toLocaleString('uk')}</td>
-                <td>
-                  <button
-                    className="danger small"
-                    onClick={() => api('/ai/cache', { method: 'DELETE', body: JSON.stringify({ key: e.key }) }).then(reload)}
-                  >
-                    Видалити
-                  </button>
-                </td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Ключ</th>
+                <th>Результат</th>
+                <th>Створено</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.entries.map((e) => (
+                <tr key={e.key}>
+                  <td>
+                    <code>{e.key}</code>
+                  </td>
+                  <td className="json">{JSON.stringify(e.result)}</td>
+                  <td>{new Date(e.createdAt).toLocaleString('uk')}</td>
+                  <td>
+                    <button
+                      className="danger small"
+                      onClick={() => api('/ai/cache', { method: 'DELETE', body: JSON.stringify({ key: e.key }) }).then(reload)}
+                    >
+                      Видалити
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

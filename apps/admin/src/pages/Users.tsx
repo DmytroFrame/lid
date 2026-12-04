@@ -71,41 +71,43 @@ export function Users() {
     <div>
       <h1>Учасники · {data.length}</h1>
       <input className="search" placeholder="Пошук за ім'ям або id…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <table className="table">
-        <thead>
-          <tr>
-            {th('name', 'Учасник')}
-            <th>Роль</th>
-            {th('answersAll', 'Відповідей', true)}
-            {th('accuracy', 'Правильних', true)}
-            {th('translation', 'З перекладом', true)}
-            {th('streak', 'Стрік', true)}
-            {th('lastActive', 'Активність')}
-            {th('createdAt', 'Створено')}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((u) => (
-            <tr key={u.id} className={`clickable ${u.banned ? 'banned' : ''}`} onClick={() => setOpen(u.id)}>
-              <td>
-                <span className="who">
-                  <Avatar emoji={u.emoji} color={u.color} /> {u.name}
-                </span>
-              </td>
-              <td>
-                {u.role === 'teacher' ? <span className="badge teacher">🎤 вчитель</span> : <span className="badge">учень</span>}
-                {u.banned && <span className="badge banned">⛔ заблоковано</span>}
-              </td>
-              <td className="num">{u.answersAll}</td>
-              <td className="num">{pct(u.total - u.wrong, u.total)}</td>
-              <td className="num">{pct(u.translated, u.answersAll)}</td>
-              <td className="num">🔥 {u.streak}</td>
-              <td>{ago(u.lastActive)}</td>
-              <td>{new Date(u.createdAt).toLocaleDateString('uk')}</td>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              {th('name', 'Учасник')}
+              <th>Роль</th>
+              {th('answersAll', 'Відповідей', true)}
+              {th('accuracy', 'Правильних', true)}
+              {th('translation', 'З перекладом', true)}
+              {th('streak', 'Стрік', true)}
+              {th('lastActive', 'Активність')}
+              {th('createdAt', 'Створено')}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((u) => (
+              <tr key={u.id} className={`clickable ${u.banned ? 'banned' : ''}`} onClick={() => setOpen(u.id)}>
+                <td>
+                  <span className="who">
+                    <Avatar emoji={u.emoji} color={u.color} /> {u.name}
+                  </span>
+                </td>
+                <td>
+                  {u.role === 'teacher' ? <span className="badge teacher">🎤 вчитель</span> : <span className="badge">учень</span>}
+                  {u.banned && <span className="badge banned">⛔ заблоковано</span>}
+                </td>
+                <td className="num">{u.answersAll}</td>
+                <td className="num">{pct(u.total - u.wrong, u.total)}</td>
+                <td className="num">{pct(u.translated, u.answersAll)}</td>
+                <td className="num">🔥 {u.streak}</td>
+                <td>{ago(u.lastActive)}</td>
+                <td>{new Date(u.createdAt).toLocaleDateString('uk')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {open && (
         <UserDetail
           id={open}
@@ -223,20 +225,22 @@ function UserDetail({ id, onClose, onChanged }: { id: string; onClose: () => voi
               {data.weakest.length === 0 ? (
                 <p className="muted">Немає помилок</p>
               ) : (
-                <table className="table compact">
-                  <tbody>
-                    {data.weakest.map((w) => (
-                      <tr key={w.qid}>
-                        <td className="num">#{w.qid}</td>
-                        <td>{w.text}</td>
-                        <td className="num">
-                          {w.wrong}/{w.n} ✗
-                        </td>
-                        <td className="num">🌐 {pct(w.translated, w.n)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="table-wrap">
+                  <table className="table compact">
+                    <tbody>
+                      {data.weakest.map((w) => (
+                        <tr key={w.qid}>
+                          <td className="num">#{w.qid}</td>
+                          <td>{w.text}</td>
+                          <td className="num">
+                            {w.wrong}/{w.n} ✗
+                          </td>
+                          <td className="num">🌐 {pct(w.translated, w.n)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
 

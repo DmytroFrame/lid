@@ -35,7 +35,12 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font:
+    14px/1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
 }
 h1 {
   font-size: 24px;
@@ -107,7 +112,6 @@ select {
   flex: 1;
 }
 
-.narrow,
 .login {
   max-width: 360px;
   margin: 15vh auto;
@@ -138,6 +142,20 @@ select {
   font-weight: 800;
   font-size: 16px;
   padding: 0 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand img {
+  border-radius: 7px;
+}
+.login-icon {
+  align-self: center;
+  border-radius: 16px;
+}
+.topbar,
+.version-mobile {
+  display: none;
 }
 .sidebar nav {
   display: flex;
@@ -534,5 +552,185 @@ tr.banned {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Wide tables scroll inside themselves instead of widening the page. */
+.table-wrap {
+  overflow-x: auto;
+}
+
+/* Tablets: narrower sidebar, single-column panels. */
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: 180px 1fr;
+  }
+  .content {
+    padding: 24px 20px 60px;
+    min-width: 0;
+  }
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Phones: top bar + bottom tab bar, full-width drawer, scrolling tables. */
+@media (max-width: 720px) {
+  body {
+    font-size: 15px;
+  }
+  .layout {
+    display: block;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: calc(env(safe-area-inset-top) + 8px) 16px 8px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar .brand {
+    padding: 0;
+  }
+  .sidebar {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: auto;
+    z-index: 10;
+    padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px);
+    border-right: none;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .sidebar > .brand,
+  .sidebar .version,
+  .sidebar .logout {
+    display: none;
+  }
+  .sidebar nav {
+    flex-direction: row;
+    justify-content: space-around;
+  }
+  .sidebar nav button {
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 2px;
+    font-size: 11px;
+    min-width: 0;
+  }
+  .nav-icon {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .content {
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 90px);
+  }
+  .version-mobile {
+    display: block;
+    text-align: center;
+    margin-top: 24px;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tile {
+    padding: 12px;
+  }
+  .tile-value {
+    font-size: 22px;
+  }
+  .panel {
+    padding: 12px;
+  }
+  .search {
+    width: 100%;
+    font-size: 16px; /* no iOS zoom on focus */
+  }
+  input,
+  select {
+    font-size: 16px;
+  }
+  .table th,
+  .table td,
+  table td {
+    padding: 8px;
+  }
+  .who,
+  .badge {
+    white-space: nowrap;
+  }
+  .table-wrap {
+    margin: 0 -16px;
+    padding: 0 16px;
+  }
+  .chips {
+    overflow-x: auto;
+  }
+  .chips button {
+    white-space: nowrap;
+  }
+  .drawer {
+    width: 100%;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  }
+  .drawer .close {
+    top: calc(env(safe-area-inset-top) + 10px);
+  }
+  .facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .live-now {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .round-row {
+    grid-template-columns: 20px 1fr auto;
+  }
+  .round-row .meter.wide {
+    width: 100%;
+  }
+  .round-row .voters {
+    grid-column: 2 / -1;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .row select {
+    flex: 1;
+  }
+  .x-axis span {
+    white-space: nowrap;
+    font-size: 10px;
+  }
+  .json {
+    max-width: 60vw;
+    white-space: normal !important;
+  }
+  .login {
+    margin-top: 12vh;
   }
 }

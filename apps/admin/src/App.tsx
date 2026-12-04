@@ -15,67 +15,68 @@ const PAGES = [
 ] as const;
 type PageId = (typeof PAGES)[number]['id'];
 
-const MIN_WIDTH = 900;
-
 export function App() {
   const [authed, setAuthed] = useState(!!getToken());
   const [page, setPage] = useState<PageId>(() => (location.hash.slice(1) as PageId) || 'dashboard');
-  const [wide, setWide] = useState(window.innerWidth >= MIN_WIDTH);
 
   useEffect(() => {
-    const onResize = () => setWide(window.innerWidth >= MIN_WIDTH);
-    window.addEventListener('resize', onResize);
     const onUnauthorized = () => setAuthed(false);
     window.addEventListener('admin-unauthorized', onUnauthorized);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('admin-unauthorized', onUnauthorized);
-    };
+    return () => window.removeEventListener('admin-unauthorized', onUnauthorized);
   }, []);
   useEffect(() => {
     location.hash = page;
   }, [page]);
 
-  if (!wide) {
-    return (
-      <div className="narrow">
-        <h1>🖥️</h1>
-        <p>Адмін-панель працює лише на комп'ютері. Відкрийте її у вікні шириною від {MIN_WIDTH}px.</p>
-      </div>
-    );
-  }
   if (!authed) return <Login onDone={() => setAuthed(true)} />;
 
   const Current = PAGES.find((p) => p.id === page)?.Component ?? Dashboard;
+  const logout = () => {
+    if (!confirm('Вийти з адмін-панелі на цьому пристрої?')) return;
+    setToken(null);
+    setAuthed(false);
+  };
+  const version = (
+    <>
+      v{__APP_VERSION__} ({__APP_COMMIT__}) ·{' '}
+      {new Date(__BUILD_TIME__).toLocaleString('uk', { dateStyle: 'medium', timeStyle: 'short' })}
+    </>
+  );
   return (
     <div className="layout">
+      {/* Phones: a top bar with brand and sign-out; the sidebar turns into a bottom tab bar. */}
+      <header className="topbar">
+        <Brand />
+        <button className="small" onClick={logout}>
+          Вийти
+        </button>
+      </header>
       <aside className="sidebar">
-        <div className="brand">🇩🇪 LiD Admin</div>
+        <Brand />
         <nav>
           {PAGES.map((p) => (
             <button key={p.id} className={page === p.id ? 'active' : ''} onClick={() => setPage(p.id)}>
-              <span>{p.icon}</span> {p.label}
+              <span className="nav-icon">{p.icon}</span> <span className="nav-label">{p.label}</span>
             </button>
           ))}
         </nav>
-        <p className="version muted small">
-          v{__APP_VERSION__} ({__APP_COMMIT__})
-          <br />
-          {new Date(__BUILD_TIME__).toLocaleString('uk', { dateStyle: 'medium', timeStyle: 'short' })}
-        </p>
-        <button
-          className="logout"
-          onClick={() => {
-            setToken(null);
-            setAuthed(false);
-          }}
-        >
+        <p className="version muted small">{version}</p>
+        <button className="logout" onClick={logout}>
           Вийти
         </button>
       </aside>
       <main className="content">
         <Current />
+        <p className="version-mobile muted small">{version}</p>
       </main>
+    </div>
+  );
+}
+
+function Brand() {
+  return (
+    <div className="brand">
+      <img src="/icon.svg" alt="" width={28} height={28} /> LiD Admin
     </div>
   );
 }
@@ -104,8 +105,18 @@ function Login({ onDone }: { onDone: () => void }) {
         }
       }}
     >
-      <h1>🇩🇪 LiD Admin</h1>
-      <input type="password" placeholder="Пароль адміністратора" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+      <img src="/icon.svg" alt="" width={72} height={72} className="login-icon" />
+      <h1>LiD Admin</h1>
+      {/* Lets password managers (iOS Keychain etc.) store the admin password. */}
+      <input type="text" name="username" autoComplete="username" value="admin" readOnly hidden />
+      <input
+        type="password"
+        autoComplete="current-password"
+        placeholder="Пароль адміністратора"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoFocus
+      />
       {error && <p className="error">{error}</p>}
       <button className="primary" disabled={busy || !password}>
         Увійти

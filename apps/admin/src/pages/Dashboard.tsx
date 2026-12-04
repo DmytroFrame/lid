@@ -56,16 +56,18 @@ export function Dashboard() {
         <section className="panel">
           <h2>AI-кеш</h2>
           {data.cacheKinds.length === 0 && <p className="muted">Поки порожній — переклади ще не генерувалися.</p>}
-          <table>
-            <tbody>
-              {data.cacheKinds.map((k) => (
-                <tr key={k.kind}>
-                  <td>{KINDS[k.kind] ?? k.kind}</td>
-                  <td className="num">{k.n}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table>
+              <tbody>
+                {data.cacheKinds.map((k) => (
+                  <tr key={k.kind}>
+                    <td>{KINDS[k.kind] ?? k.kind}</td>
+                    <td className="num">{k.n}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
     </div>

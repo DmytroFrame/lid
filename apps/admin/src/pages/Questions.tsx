@@ -28,35 +28,37 @@ export function Questions() {
       <h1>Питання · {data.length} з відповідями</h1>
       <p className="muted">Які питання найважчі для учасників і де найчастіше потрібен переклад.</p>
       <input className="search" placeholder="Пошук…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <table className="table">
-        <thead>
-          <tr>
-            {th('qid', '#')}
-            <th>Питання</th>
-            {th('n', 'Спроб')}
-            {th('users', 'Учасників')}
-            {th('errors', 'Помилок')}
-            {th('translation', 'З перекладом')}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((x) => (
-            <tr key={x.qid}>
-              <td className="num">{x.qid}</td>
-              <td>{x.text}</td>
-              <td className="num">{x.n}</td>
-              <td className="num">{x.users}</td>
-              <td className="num">
-                <span className="meter">
-                  <span style={{ width: pct(x.wrong, x.n) }} />
-                </span>
-                {pct(x.wrong, x.n)}
-              </td>
-              <td className="num">{pct(x.translated, x.n)}</td>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              {th('qid', '#')}
+              <th>Питання</th>
+              {th('n', 'Спроб')}
+              {th('users', 'Учасників')}
+              {th('errors', 'Помилок')}
+              {th('translation', 'З перекладом')}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.qid}>
+                <td className="num">{x.qid}</td>
+                <td>{x.text}</td>
+                <td className="num">{x.n}</td>
+                <td className="num">{x.users}</td>
+                <td className="num">
+                  <span className="meter">
+                    <span style={{ width: pct(x.wrong, x.n) }} />
+                  </span>
+                  {pct(x.wrong, x.n)}
+                </td>
+                <td className="num">{pct(x.translated, x.n)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

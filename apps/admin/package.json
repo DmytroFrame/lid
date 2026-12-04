@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Admin panel (separate site, desktop only) and its Pages Functions entry.",
+  "description": "Admin panel PWA (separate site) and its Pages Functions entry.",
   "dependencies": {
     "@lid/shared": "*",
     "@lid/api": "*"

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Admin variant of the app icon: dark tile, light bars and an orange gear badge. -->
+  <rect width="512" height="512" rx="112" fill="#1c1c1e"/>
+  <rect x="96" y="150" width="320" height="44" rx="22" fill="#f2f2f2"/>
+  <rect x="96" y="234" width="320" height="44" rx="22" fill="#ff4b4b"/>
+  <rect x="96" y="318" width="200" height="44" rx="22" fill="#ffc800"/>
+  <circle cx="380" cy="380" r="96" fill="#ff8a00"/>
+  <g transform="translate(380 380)" fill="#fff">
+    <circle r="40"/>
+    <g id="t"><rect x="-11" y="-60" width="22" height="30" rx="5"/></g>
+    <use href="#t" transform="rotate(45)"/>
+    <use href="#t" transform="rotate(90)"/>
+    <use href="#t" transform="rotate(135)"/>
+    <use href="#t" transform="rotate(180)"/>
+    <use href="#t" transform="rotate(225)"/>
+    <use href="#t" transform="rotate(270)"/>
+    <use href="#t" transform="rotate(315)"/>
+    <circle r="16" fill="#ff8a00"/>
+  </g>
+</svg>

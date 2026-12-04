@@ -2,7 +2,10 @@ import type { Context, Next } from 'hono';
 import { safeEqual, sha256 } from '../lib/crypto';
 import type { AdminEnv } from './env';
 
-const SESSION_MS = 12 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Sessions last 30 days and are renewed while in use, so the installed admin app stays signed in. */
+const SESSION_MS = 30 * DAY_MS;
+const RENEW_AFTER_MS = DAY_MS;
 const enc = new TextEncoder();
 
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -18,16 +21,17 @@ export async function issueToken(password: string): Promise<string> {
   return `${payload}.${b64url(sig)}`;
 }
 
-async function verifyToken(token: string, password: string): Promise<boolean> {
+/** Expiry time of a valid token, or 0. */
+async function verifyToken(token: string, password: string): Promise<number> {
   const [payload, sig] = token.split('.');
-  if (!payload || !sig) return false;
+  if (!payload || !sig) return 0;
   const expected = b64url(new Uint8Array(await crypto.subtle.sign('HMAC', await key(password), enc.encode(payload))));
-  if (!safeEqual(expected, sig)) return false;
+  if (!safeEqual(expected, sig)) return 0;
   try {
     const { exp } = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as { exp: number };
-    return exp > Date.now();
+    return typeof exp === 'number' && exp > Date.now() ? exp : 0;
   } catch {
-    return false;
+    return 0;
   }
 }
 
@@ -40,6 +44,9 @@ export async function requireAdmin(c: Context<AdminEnv>, next: Next) {
   const password = c.env.ADMIN_PASSWORD;
   if (!password || password.length < 12) return c.json({ error: 'admin password not configured' }, 503);
   const token = c.req.header('Authorization')?.replace(/^Bearer /, '') ?? '';
-  if (!(await verifyToken(token, password))) return c.json({ error: 'unauthorized' }, 401);
+  const exp = await verifyToken(token, password);
+  if (!exp) return c.json({ error: 'unauthorized' }, 401);
   await next();
+  // Sliding session: at most once a day hand out a fresh token; the client swaps it in.
+  if (exp - Date.now() < SESSION_MS - RENEW_AFTER_MS) c.header('X-Admin-Token', await issueToken(password));
 }
