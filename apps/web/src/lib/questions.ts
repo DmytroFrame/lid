@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PREBUILT_LANGS, type Lang } from '@lid/shared/constants';
-import { STATE_TOPIC_ID, topicOf } from '@lid/shared/topics';
+import { STATE_TOPIC_ID, inTopic } from '@lid/shared/topics';
 import type { Numbering } from '@/lib/store';
 import { api } from '@/lib/api';
 import { cachedFetch, persistentCache } from '@/lib/cache';
@@ -51,9 +51,9 @@ export function questionNumber(q: Question, numbering: Numbering): string {
   return numbering === '2014' && q.o ? String(q.o) : q.id;
 }
 
-/** Topic module of a question, as grouped in the chosen catalogue edition. */
-export function questionTopic(q: Question, numbering: Numbering): string {
-  return q.st ? STATE_TOPIC_ID : topicOf(questionNumber(q, numbering), numbering);
+/** Whether a question belongs to a topic module, as grouped in the chosen catalogue edition. */
+export function inQuestionTopic(q: Question, topic: string, numbering: Numbering): boolean {
+  return q.st ? topic === STATE_TOPIC_ID : inTopic(questionNumber(q, numbering), topic, numbering);
 }
 
 export function useQuestions(): Question[] | null {

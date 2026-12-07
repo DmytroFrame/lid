@@ -60,7 +60,8 @@ export function Catalog() {
     .filter((s) => area === 'all' || s.area === area)
     .map((s) => ({ ...s, questions: s.questions.filter(matches) }))
     .filter((s) => s.questions.length);
-  const total = visible.reduce((n, s) => n + s.questions.length, 0);
+  // A few questions sit in two topics on the 2013 sheet; count them once.
+  const total = new Set(visible.flatMap((s) => s.questions.map((x) => x.id))).size;
 
   return (
     <div className="screen catalog">

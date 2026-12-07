@@ -30,6 +30,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 3) Topic structure modelled on the "Lernkarten-Übersicht" of the Landeszentrale für politische Bildung Baden-Württemberg;
-   with the older numbering, topics follow the cards of "Test LiD – Lernkarten 2024" (LpB BW).
+   with the older numbering, topics follow that sheet (Stand April 2013) as printed.
 
 4) Translations into th, ro, es, word translations and memory hints are generated with Cloudflare Workers AI (Llama 3.3) and may contain mistakes.

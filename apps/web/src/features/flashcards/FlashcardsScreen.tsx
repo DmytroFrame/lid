@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Explanation, MemoryHint, QuestionBadge, QuestionImage, TrLine } from '@/components/question/QuestionParts';
 import { TranslatableText } from '@/components/question/WordTranslate';
-import { poolFor, questionTopic, useQuestions, type Question } from '@/lib/questions';
+import { poolFor, inQuestionTopic, useQuestions, type Question } from '@/lib/questions';
 import { activeCards, getState, useStore, type CardState, type Numbering } from '@/lib/store';
 import { reviewCard } from '@/lib/sync';
 import { Loader } from '@/components/ui/Loader';
@@ -15,7 +15,7 @@ const DECK_SIZE = 20;
 /** Due cards first (most overdue first), then new ones in catalogue order. */
 function buildDeck(pool: Question[], cards: Record<string, CardState>, topic: string | null, numbering: Numbering): Question[] {
   const now = Date.now();
-  const list = topic ? pool.filter((q) => questionTopic(q, numbering) === topic) : pool;
+  const list = topic ? pool.filter((q) => inQuestionTopic(q, topic, numbering)) : pool;
   const due = list.filter((q) => cards[q.id] && cards[q.id].due <= now).sort((a, b) => cards[a.id].due - cards[b.id].due);
   const fresh = list.filter((q) => !cards[q.id]);
   return [...due, ...fresh].slice(0, DECK_SIZE);
