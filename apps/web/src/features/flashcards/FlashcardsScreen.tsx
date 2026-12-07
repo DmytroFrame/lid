@@ -2,11 +2,10 @@ import { haptic } from '@/lib/haptics';
 import { scrollDown, useMoreBelow } from '@/lib/useMoreBelow';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
-import { topicOf } from '@lid/shared/topics';
 import { Explanation, MemoryHint, QuestionBadge, QuestionImage, TrLine } from '@/components/question/QuestionParts';
 import { TranslatableText } from '@/components/question/WordTranslate';
-import { poolFor, useQuestions, type Question } from '@/lib/questions';
-import { activeCards, getState, useStore, type CardState } from '@/lib/store';
+import { poolFor, questionTopic, useQuestions, type Question } from '@/lib/questions';
+import { activeCards, getState, useStore, type CardState, type Numbering } from '@/lib/store';
 import { reviewCard } from '@/lib/sync';
 import { Loader } from '@/components/ui/Loader';
 import { useT } from '@/i18n';
@@ -14,9 +13,9 @@ import { useT } from '@/i18n';
 const DECK_SIZE = 20;
 
 /** Due cards first (most overdue first), then new ones in catalogue order. */
-function buildDeck(pool: Question[], cards: Record<string, CardState>, topic: string | null): Question[] {
+function buildDeck(pool: Question[], cards: Record<string, CardState>, topic: string | null, numbering: Numbering): Question[] {
   const now = Date.now();
-  const list = topic ? pool.filter((q) => topicOf(q.id) === topic) : pool;
+  const list = topic ? pool.filter((q) => questionTopic(q, numbering) === topic) : pool;
   const due = list.filter((q) => cards[q.id] && cards[q.id].due <= now).sort((a, b) => cards[a.id].due - cards[b.id].due);
   const fresh = list.filter((q) => !cards[q.id]);
   return [...due, ...fresh].slice(0, DECK_SIZE);
@@ -25,10 +24,11 @@ function buildDeck(pool: Question[], cards: Record<string, CardState>, topic: st
 export function Flashcards({ topic }: { topic: string | null }) {
   const all = useQuestions();
   const state = useStore((s) => s.settings.state);
+  const numbering = useStore((s) => s.settings.numbering);
   const [round, setRound] = useState(0);
   const deck = useMemo(
-    () => (all ? buildDeck(poolFor(all, state), activeCards(getState()), topic) : null),
-    [all, state, topic, round],
+    () => (all ? buildDeck(poolFor(all, state), activeCards(getState()), topic, numbering) : null),
+    [all, state, topic, numbering, round],
   );
   if (!deck) return <Loader />;
   return <Deck key={round} initial={deck} onRestart={() => setRound((r) => r + 1)} />;

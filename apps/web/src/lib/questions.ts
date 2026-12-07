@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PREBUILT_LANGS, type Lang } from '@lid/shared/constants';
+import { STATE_TOPIC_ID, topicOf } from '@lid/shared/topics';
 import type { Numbering } from '@/lib/store';
 import { api } from '@/lib/api';
 import { cachedFetch, persistentCache } from '@/lib/cache';
@@ -48,6 +49,11 @@ export function answerOrder(q: Question, numbering: Numbering): number[] {
 export function questionNumber(q: Question, numbering: Numbering): string {
   if (q.st) return q.id.split('-')[1];
   return numbering === '2014' && q.o ? String(q.o) : q.id;
+}
+
+/** Topic module of a question, as grouped in the chosen catalogue edition. */
+export function questionTopic(q: Question, numbering: Numbering): string {
+  return q.st ? STATE_TOPIC_ID : topicOf(questionNumber(q, numbering), numbering);
 }
 
 export function useQuestions(): Question[] | null {

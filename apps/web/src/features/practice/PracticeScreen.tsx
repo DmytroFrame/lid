@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { DAILY_GOAL } from '@lid/shared/constants';
-import { topicOf } from '@lid/shared/topics';
 import { Explanation, MemoryHint, QuestionBadge, QuestionImage, TrLine } from '@/components/question/QuestionParts';
 import { TranslatableText } from '@/components/question/WordTranslate';
 import { pickExam, pickLesson, pickMistakes } from '@/features/practice/learn';
-import { answerOrder, poolFor, useQuestions, type Question } from '@/lib/questions';
+import { answerOrder, poolFor, questionTopic, useQuestions, type Question } from '@/lib/questions';
 import { activeProgress, getState, updateSettings, useStore } from '@/lib/store';
 import { displayStats, flush, recordAnswer, recordExam } from '@/lib/sync';
 import { Burst } from '@/components/feedback/Burst';
@@ -22,17 +21,18 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 export function Practice({ mode, topic }: { mode: Mode; topic: string | null }) {
   const all = useQuestions();
   const state = useStore((s) => s.settings.state);
+  const numbering = useStore((s) => s.settings.numbering);
   const [round, setRound] = useState(0);
   // Pick once per session; later progress updates must not reshuffle the running lesson.
   const questions = useMemo(() => {
     if (!all) return null;
     const full = poolFor(all, state);
-    const pool = topic && mode !== 'exam' ? full.filter((q) => topicOf(q.id) === topic) : full;
+    const pool = topic && mode !== 'exam' ? full.filter((q) => questionTopic(q, numbering) === topic) : full;
     const progress = activeProgress(getState());
     if (mode === 'exam') return pickExam(pool);
     if (mode === 'mistakes') return pickMistakes(pool, progress);
     return pickLesson(pool, progress);
-  }, [all, state, mode, topic, round]);
+  }, [all, state, numbering, mode, topic, round]);
 
   if (!questions) return <Loader />;
   return <Session key={round} questions={questions} mode={mode} onRestart={() => setRound((r) => r + 1)} />;

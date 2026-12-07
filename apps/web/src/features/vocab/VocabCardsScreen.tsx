@@ -96,7 +96,7 @@ function Deck({ initial, onRestart }: { initial: VocabWord[]; onRestart: (all: b
 
       <div className="practice-body">
         <div className={`flashcard word-card ${flipped ? 'flipped' : ''}`} key={`${w.id}-${flipped}`} onClick={() => !flipped && setFlipped(true)}>
-          <GermanWord word={w.word} gender={w.gender} className="word-card-de" />
+          <GermanWord word={w.word} gender={w.gender} className={`word-card-de ${longestWord(w.word) > 14 ? 'long' : ''}`} />
           {flipped ? (
             <div className="word-card-tr" dir={RTL_LANGS.includes(w.lang) ? 'rtl' : 'ltr'} lang={w.lang}>
               {w.translation}
@@ -126,3 +126,6 @@ function Deck({ initial, onRestart }: { initial: VocabWord[]; onRestart: (all: b
     </div>
   );
 }
+
+/** Length of the longest single word, to shrink long compounds so they fit without too many breaks. */
+const longestWord = (s: string) => Math.max(...s.split(/\s+/).map((x) => x.length));

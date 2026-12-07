@@ -1,7 +1,7 @@
 import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { STATES } from '@lid/shared/constants';
-import { AREAS, STATE_TOPIC_ID, TOPICS, topicOf, type Area } from '@lid/shared/topics';
+import { AREAS, STATE_TOPIC_ID, topicsFor, type Area } from '@lid/shared/topics';
 import { Explanation, MemoryHint, QuestionBadge, QuestionImage, TrLine } from '@/components/question/QuestionParts';
 import { TranslatableText } from '@/components/question/WordTranslate';
 import { isMastered } from '@/features/practice/learn';
@@ -36,19 +36,16 @@ export function Catalog() {
   const sections = useMemo<Section[]>(() => {
     if (!all) return [];
     const pool = poolFor(all, state);
-    const byId = new Map(pool.map((x) => [x.id, x]));
-    const list: Section[] = TOPICS.map((topic) => ({
+    // Topics and their question numbers follow the edition the learner's materials use.
+    const byNumber = new Map(pool.filter((x) => !x.st).map((x) => [questionNumber(x, numbering), x]));
+    const list: Section[] = topicsFor(numbering).map((topic) => ({
       id: topic.id,
       area: topic.area,
       name: topic.name,
-      questions: topic.ids
-        .map((n) => byId.get(String(n))!)
-        .filter(Boolean)
-        // List questions in the order of the numbering the learner's materials use.
-        .sort((x, y) => Number(questionNumber(x, numbering)) - Number(questionNumber(y, numbering))),
+      questions: topic.ids.map((n) => byNumber.get(String(n))!).filter(Boolean),
     }));
     if (state) {
-      list.push({ id: STATE_TOPIC_ID, area: 'land', name: STATES[state], questions: pool.filter((x) => topicOf(x.id) === STATE_TOPIC_ID) });
+      list.push({ id: STATE_TOPIC_ID, area: 'land', name: STATES[state], questions: pool.filter((x) => x.st) });
     }
     return list;
   }, [all, state, numbering]);

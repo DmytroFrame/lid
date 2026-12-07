@@ -40,12 +40,55 @@ export const TOPICS: Topic[] = [
   { id: 'interkulturell', area: 'gesellschaft', name: 'Interkulturelles Zusammenleben', ids: [94, 222, 267, 268] },
 ];
 
+/**
+ * The same topics in the older numbering (Stand 2013/2014), exactly as printed on each card of the LpB BW
+ * "Test LiD – Lernkarten 2024", so the sections match the learners' paper materials. Arbeit und Wirtschaft
+ * does not exist there; those questions sit in Recht und Alltag, Sozialsystem and others.
+ */
+const IDS_2014: Record<string, number[]> = {
+  verfassungsorgane: [13, 20, 28, 31, 42, 43, 44, 48, 55, 57, 58, 65, 70, 71, 72, 74, 75, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 98, 129],
+  verfassungsprinzipien: [3, 6, 11, 22, 26, 27, 30, 32, 34, 41, 51, 52, 53, 54, 60, 61, 63, 143, 144, 145, 147, 148],
+  foederalismus: [24, 25, 37, 38, 39, 49, 64, 67],
+  sozialsystem: [23, 35, 36, 45, 97, 99, 100, 285],
+  grundrechte: [1, 2, 4, 7, 8, 9, 10, 12, 14, 15, 16, 17, 18, 19, 101, 135, 149, 262, 274, 277, 278, 281, 289],
+  wahlen: [5, 62, 93, 94, 107, 108, 109, 110, 112, 113, 114, 115, 116, 117, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 130, 132, 133, 134],
+  parteien: [73, 76, 78, 79, 92, 103],
+  staatsaufgaben: [46, 47, 68, 77],
+  pflichten: [95, 105, 106, 248, 249, 260, 282],
+  staatssymbole: [21, 29, 40, 214, 216],
+  kommune: [56, 69, 131, 253, 255, 256, 259, 265, 273],
+  arbeit: [],
+  recht: [96, 102, 104, 111, 136, 137, 138, 139, 140, 141, 142, 146, 150, 241, 242, 243, 245, 246, 247, 251, 252, 254, 258, 263, 266, 267, 268, 272, 275, 276, 279, 280, 283, 286, 287, 290, 291],
+  ns: [152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 170, 175, 176, 177, 179, 184, 206, 220, 288],
+  nach1945: [50, 151, 165, 166, 167, 168, 169, 171, 172, 174, 178, 180, 181, 183, 185, 186, 187, 188, 189, 190, 193, 199, 202, 203, 207, 208, 209, 210, 211, 212, 215, 217],
+  wiedervereinigung: [191, 192, 194, 195, 196, 197, 198, 200, 201, 204, 205, 218, 219, 228],
+  europa: [173, 213, 221, 222, 223, 224, 225, 226, 227, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240],
+  religion: [33, 59, 66, 182, 292, 294, 295, 296],
+  bildung: [244, 250, 257, 261, 269, 270, 284],
+  migration: [297, 298, 299, 300],
+  interkulturell: [118, 264, 271, 293],
+};
+const NAMES_2014: Record<string, string> = { ns: 'Der Nationalsozialismus und seine Folgen', bildung: 'Bildung' };
+
+/** Catalogue edition whose numbers a topic's `ids` refer to. */
+export type Edition = '2025' | '2014';
+
+const TOPICS_2014: Topic[] = TOPICS.map((t) => ({ ...t, name: NAMES_2014[t.id] ?? t.name, ids: IDS_2014[t.id] })).filter((t) => t.ids.length);
+
+/** Topics with question numbers of the given edition. */
+export function topicsFor(edition: Edition): Topic[] {
+  return edition === '2014' ? TOPICS_2014 : TOPICS;
+}
+
 export const STATE_TOPIC_ID = 'land';
 
-const byQuestion = new Map<string, string>();
-for (const t of TOPICS) for (const n of t.ids) byQuestion.set(String(n), t.id);
+const index = (topics: Topic[]) => new Map(topics.flatMap((t) => t.ids.map((n) => [String(n), t.id] as const)));
+const byQuestion = { '2025': index(TOPICS), '2014': index(TOPICS_2014) };
 
-/** Topic of a question id ("1".."300"); state questions ("BY-3") belong to the state topic. */
-export function topicOf(qid: string): string {
-  return byQuestion.get(qid) ?? STATE_TOPIC_ID;
+/**
+ * Topic of a general question by its number in the given edition ("1".."300"); state question ids
+ * ("BY-3") belong to the state topic.
+ */
+export function topicOf(n: string, edition: Edition = '2025'): string {
+  return byQuestion[edition].get(n) ?? STATE_TOPIC_ID;
 }

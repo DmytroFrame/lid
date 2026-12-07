@@ -1206,6 +1206,10 @@ textarea.input {
 /* ---------- Dictionary ---------- */
 .de-word {
   font-weight: 700;
+  /* German compounds (Bezirksverordnetenversammlung) are wider than a phone: hyphenate (lang="de"), break as a last resort. */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 .de-article {
   font-weight: 900;
@@ -1270,6 +1274,10 @@ textarea.input {
 }
 .word-card-de {
   font-size: 2rem;
+  max-width: 100%;
+}
+.word-card-de.long {
+  font-size: 1.6rem;
 }
 .word-card-tr {
   font-size: 1.4rem;
