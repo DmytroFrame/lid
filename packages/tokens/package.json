@@ -1,0 +1,13 @@
+{
+  "name": "@lid/tokens",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Design tokens (colors, radii, spacing, type, motion) mirrored from the web CSS for the native app.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
