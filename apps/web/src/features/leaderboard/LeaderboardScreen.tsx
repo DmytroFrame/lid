@@ -1,38 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SkeletonRows } from '@/components/ui/Loader';
 import { LEADERBOARD_MIN_ANSWERS } from '@lid/shared/constants';
-import { localDay } from '@lid/shared/dates';
 import { Avatar } from '@/components/profile/Avatar';
-import { api, type LeaderRow } from '@lid/core/api';
+import type { LeaderRow } from '@lid/core/api';
+import { useLeaderboard } from '@lid/core/queries';
 import { useStore } from '@lid/core/store';
-import { flush } from '@lid/core/sync';
 import { fmt, useT } from '@/i18n';
 
-type Data = Awaited<ReturnType<typeof api.leaderboard>>;
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 export function Leaderboard() {
   const t = useT();
   const me = useStore((s) => s.activeId);
   const [period, setPeriod] = useState<'week' | 'all'>('week');
-  const [data, setData] = useState<Data | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    setError(false);
-    setData(null); // show the skeleton instead of the previous period's list
-    // Upload queued answers first so the user sees their own up-to-date position.
-    flush()
-      .then(() => api.leaderboard(period, localDay(), me ?? undefined))
-      .then(
-        (d) => alive && setData(d),
-        () => alive && setError(true),
-      );
-    return () => {
-      alive = false;
-    };
-  }, [period, me]);
+  const { data, isError: error } = useLeaderboard(period);
 
   const meInTop = data?.top.some((r) => r.id === me);
   return (

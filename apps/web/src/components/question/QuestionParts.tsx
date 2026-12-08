@@ -1,7 +1,8 @@
 import { STATES } from '@lid/shared/constants';
 import { useEffect, useState } from 'react';
 import { noteTranslation } from '@lid/core/trUsage';
-import { loadHint, questionNumber, useTranslation, type Question } from '@lid/core/questions';
+import { useHint, useQuestionTranslation } from '@lid/core/queries';
+import { questionNumber, type Question } from '@lid/core/questions';
 import { useStore } from '@lid/core/store';
 import { isRtl, useT } from '@/i18n';
 
@@ -28,7 +29,7 @@ export function QuestionBadge({ q }: { q: Question }) {
 export function TrLine({ q, part }: { q: Question; part: 'q' | number }) {
   const lang = useStore((s) => s.settings.trLang);
   const t = useT();
-  const { data, error } = useTranslation(lang, q.id, true);
+  const { data, isError: error } = useQuestionTranslation(lang, q.id);
   useEffect(() => {
     noteTranslation(q.id);
   }, [q.id]);
@@ -48,7 +49,7 @@ export function TrLine({ q, part }: { q: Question; part: 'q' | number }) {
 export function Explanation({ q }: { q: Question }) {
   const lang = useStore((s) => s.settings.trLang);
   const t = useT();
-  const { data, error } = useTranslation(lang, q.id, true);
+  const { data, isError: error } = useQuestionTranslation(lang, q.id);
   if (error) return <div className="tr-expl muted">{t.translationFailed}</div>;
   if (!data) return <div className="tr-expl muted">{t.translating}</div>;
   if (!data.x) return null;
@@ -63,26 +64,18 @@ export function Explanation({ q }: { q: Question }) {
 export function MemoryHint({ q }: { q: Question }) {
   const lang = useStore((s) => s.settings.trLang);
   const t = useT();
-  const [state, setState] = useState<{ text?: string; loading?: boolean; error?: boolean }>({});
-  if (!state.text && !state.loading && !state.error) {
+  const [asked, setAsked] = useState(false);
+  const { data, isError } = useHint(lang, q.id, asked);
+  if (!asked) {
     return (
-      <button
-        className="chip hint-chip"
-        onClick={() => {
-          setState({ loading: true });
-          loadHint(lang, q.id).then(
-            (text) => setState({ text }),
-            () => setState({ error: true }),
-          );
-        }}
-      >
+      <button className="chip hint-chip" onClick={() => setAsked(true)}>
         💡 {t.memoryHint}
       </button>
     );
   }
   return (
     <div className="memory-hint" dir={isRtl(lang) ? 'rtl' : 'ltr'} lang={lang}>
-      💡 {state.text ?? (state.error ? t.translationFailed : t.translating)}
+      💡 {data ?? (isError ? t.translationFailed : t.translating)}
     </div>
   );
 }

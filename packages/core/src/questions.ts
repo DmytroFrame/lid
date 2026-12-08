@@ -105,23 +105,6 @@ export function loadTranslation(lang: Lang, qid: string): Promise<QuestionTr> {
   return aiCache.get(key)!;
 }
 
-export function useTranslation(lang: Lang, qid: string, enabled: boolean) {
-  const [state, setState] = useState<{ data?: QuestionTr; error?: boolean; key?: string }>({});
-  const key = `${lang}:${qid}`;
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    loadTranslation(lang, qid).then(
-      (data) => alive && setState({ data, key }),
-      () => alive && setState({ error: true, key }),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [lang, qid, enabled, key]);
-  return state.key === key ? state : {};
-}
-
 export function loadHint(lang: Lang, qid: string): Promise<string> {
   const key = `${lang}:${qid}`;
   if (!hintCache.has(key)) {

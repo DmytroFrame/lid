@@ -5,9 +5,10 @@
   "type": "module",
   "description": "Learner PWA (React + Vite) and its Pages Functions entry.",
   "dependencies": {
-    "@lid/shared": "*",
+    "@lid/api": "*",
     "@lid/core": "*",
-    "@lid/api": "*"
+    "@lid/shared": "*",
+    "@tanstack/react-query": "^5.108.7"
   },
   "scripts": {
     "dev": "vite",

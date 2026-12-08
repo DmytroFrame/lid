@@ -1,6 +1,7 @@
 import { startLive } from './live';
 import { setPlatform, type Platform } from './platform';
 import { initStore } from './store';
+import { bindQueryManagers } from './queries';
 import { loadQuestions } from './questions';
 import { pullProgress, scheduleFlush, startSync } from './sync';
 
@@ -15,6 +16,7 @@ export function initCore(p: Platform, { live = true }: { live?: boolean } = {}) 
   started = true;
   setPlatform(p);
   initStore();
+  bindQueryManagers();
   startSync();
   loadQuestions().catch(() => {});
   scheduleFlush(500);

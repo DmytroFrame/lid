@@ -1,6 +1,5 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api } from '@lid/core/api';
-import { cachedFetch, persistentCache } from '@lid/core/cache';
+import { translateWord } from '@lid/core/queries';
 import { GermanWord } from '@/components/vocab/GermanWord';
 import { addWord, removeWord, vocabId, type Gender, type VocabWord } from '@lid/core/vocab';
 import { activeVocab, useStore } from '@lid/core/store';
@@ -107,8 +106,6 @@ export const TranslatableText = memo(function TranslatableText({
 });
 
 type Result = { t?: string; lemma?: string; g?: Gender; error?: boolean };
-// "word3": entries include the validated noun gender (older ones are ignored).
-const wordStore = persistentCache<{ t: string; lemma?: string; g?: Gender }>('word3', 3000);
 
 export function WordPopoverProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<Target | null>(null);
@@ -131,7 +128,7 @@ export function WordPopoverProvider({ children }: { children: ReactNode }) {
       });
       setTarget(next);
       setResult({});
-      cachedFetch(wordStore, `${trLang}|${next.qid}|${next.word}`, () => api.translateWord(trLang, next.qid, next.word)).then(
+      translateWord(trLang, next.qid, next.word).then(
         (r) => setResult(r),
         () => setResult({ error: true }),
       );

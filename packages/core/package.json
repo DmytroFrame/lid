@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@lid/shared": "*",
+    "@tanstack/react-query": "^5.108.7",
     "zustand": "^5.1.0"
   },
   "peerDependencies": {
