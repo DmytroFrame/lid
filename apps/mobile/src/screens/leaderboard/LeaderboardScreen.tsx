@@ -1,16 +1,18 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import { LEADERBOARD_MIN_ANSWERS } from '@lid/shared/constants';
 import type { LeaderRow } from '@lid/core/api';
 import { fmt, useT } from '@lid/core/i18n';
 import { useLeaderboard } from '@lid/core/queries';
 import { useStore } from '@lid/core/store';
-import { font, radii, space } from '@lid/tokens/theme';
+import { font, radii, space, tabBar } from '@lid/tokens/theme';
 import { useTheme } from '../../theme';
 import { Avatar, Segmented } from '../../ui';
+import { useTabBarInset } from '../../ui/TabBar';
+import { useDir } from '../profile/dir';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 // color-mix(in srgb, var(--blue) 12%, transparent)
@@ -23,6 +25,9 @@ export function LeaderboardScreen() {
   const [period, setPeriod] = useState<'week' | 'all'>('week');
   const { data, isError: error, refetch } = useLeaderboard(period);
   const [refreshing, setRefreshing] = useState(false);
+  const dir = useDir();
+  const { bottom } = useSafeAreaInsets();
+  const barInset = useTabBarInset();
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -35,6 +40,7 @@ export function LeaderboardScreen() {
   );
 
   const meInTop = data?.top.some((r) => r.id === me);
+  const meBox = !!data?.me && !meInTop;
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: t.bg }]} edges={['top']}>
       <FlashList
@@ -42,11 +48,11 @@ export function LeaderboardScreen() {
         keyExtractor={(r) => r.id}
         renderItem={renderItem}
         extraData={me}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={{ ...styles.list, paddingBottom: space.xl + (meBox ? 0 : barInset) }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.brand} colors={[t.brand]} />}
         ListHeaderComponent={
           <View style={styles.head}>
-            <Text style={[styles.title, { color: t.text }]}>🏆 {s.leaderboard}</Text>
+            <Text style={[styles.title, dir.text, { color: t.text }]}>🏆 {s.leaderboard}</Text>
             <Segmented
               value={period}
               onChange={setPeriod}
@@ -55,7 +61,7 @@ export function LeaderboardScreen() {
                 { value: 'all', label: s.allTime },
               ]}
             />
-            <Text style={[styles.small, { color: t.muted }]}>{fmt(s.leaderboardRule, { n: LEADERBOARD_MIN_ANSWERS })}</Text>
+            <Text style={[styles.small, dir.text, { color: t.muted }]}>{fmt(s.leaderboardRule, { n: LEADERBOARD_MIN_ANSWERS })}</Text>
             {error && <Text style={[styles.center, { color: t.muted }]}>{s.offline}</Text>}
             {!data && !error && <SkeletonRows count={8} />}
           </View>
@@ -65,8 +71,15 @@ export function LeaderboardScreen() {
         }
       />
       {/* Own position below the top list stays visible (web: sticky .lb-me above the tab bar). */}
-      {data?.me && !meInTop && (
-        <View style={[styles.meBox, { backgroundColor: t.bg, borderColor: t.blue }]}>
+      {meBox && data?.me && (
+        <View
+          style={[
+            styles.meBox,
+            { backgroundColor: t.bg, borderColor: t.blue },
+            // Just above the floating tab bar (web: .lb-me bottom = tab bar + 8).
+            barInset > 0 && { marginBottom: bottom + tabBar.bottom + tabBar.height + space.md },
+          ]}
+        >
           {data.me.rank ? (
             <Row row={data.me} rank={data.me.rank} isMe />
           ) : (
@@ -83,20 +96,21 @@ export function LeaderboardScreen() {
 const Row = memo(function Row({ row, rank, isMe }: { row: LeaderRow; rank: number; isMe: boolean }) {
   const s = useT();
   const t = useTheme();
+  const dir = useDir();
   return (
-    <View style={[styles.row, isMe && { backgroundColor: ME_BG }]}>
+    <View style={[styles.row, dir.row, isMe && { backgroundColor: ME_BG }]}>
       <Text style={[styles.rank, { color: t.muted }]}>{MEDALS[rank - 1] ?? rank}</Text>
       <Avatar emoji={row.emoji} color={row.color} size={40} />
       <View style={styles.name}>
-        <Text style={[styles.nameText, { color: t.text }]} numberOfLines={1}>
+        <Text style={[styles.nameText, dir.text, { color: t.text }]} numberOfLines={1}>
           {row.name}
           {isMe && <Text style={{ color: t.blue }}> · {s.you}</Text>}
         </Text>
-        <Text style={[styles.small, { color: t.muted }]} numberOfLines={1}>
+        <Text style={[styles.small, dir.text, { color: t.muted }]} numberOfLines={1}>
           {row.total} {s.answered.toLowerCase()} {row.streak > 0 ? `· 🔥${row.streak}` : ''}
         </Text>
       </View>
-      <View style={styles.score}>
+      <View style={[styles.score, dir.rtl && styles.scoreRtl]}>
         <Text style={[styles.scoreText, { color: t.text }]}>{(100 - row.per100).toFixed(1)}%</Text>
         <Text style={[styles.scoreLabel, { color: t.muted }]}>{s.accuracy}</Text>
       </View>
@@ -115,12 +129,13 @@ function SkeletonRows({ count }: { count: number }) {
     return () => cancelAnimation(opacity);
   }, [reduced, opacity]);
   const pulse = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const dir = useDir();
   return (
     <Animated.View style={pulse} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={styles.skRow}>
+        <View key={i} style={[styles.skRow, dir.row]}>
           <View style={[styles.skCircle, { backgroundColor: t.surface2 }]} />
-          <View style={styles.skLines}>
+          <View style={[styles.skLines, dir.rtl && styles.skLinesRtl]}>
             <View style={[styles.skLine, { width: `${60 + ((i * 17) % 30)}%`, backgroundColor: t.surface2 }]} />
             <View style={[styles.skLine, styles.skShort, { backgroundColor: t.surface2 }]} />
           </View>
@@ -142,6 +157,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, minWidth: 0 },
   nameText: { fontWeight: font.weight.bold, fontSize: font.size.base },
   score: { alignItems: 'flex-end' },
+  scoreRtl: { alignItems: 'flex-start' },
   scoreText: { fontSize: font.size.lg, fontWeight: font.weight.bold },
   scoreLabel: { fontSize: font.size.xxs },
   meBox: { marginHorizontal: space.screen, marginBottom: space.md, borderWidth: 2, borderRadius: radii.card },
@@ -149,6 +165,7 @@ const styles = StyleSheet.create({
   skRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.ml, paddingHorizontal: space.md },
   skCircle: { width: 40, height: 40, borderRadius: 20 },
   skLines: { flex: 1, gap: space.md },
+  skLinesRtl: { alignItems: 'flex-end' },
   skLine: { height: 12, borderRadius: 6 },
   skShort: { width: '35%' },
 });

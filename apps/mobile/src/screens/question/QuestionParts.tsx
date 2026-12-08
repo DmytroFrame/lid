@@ -9,6 +9,7 @@ import { noteTranslation } from '@lid/core/trUsage';
 import { font, radii, space } from '@lid/tokens/theme';
 import { Chip } from '../../ui';
 import { IMAGES } from '../../data/images';
+import { useDir } from '../profile/dir';
 import { alpha, themedStyles } from './themed';
 
 const ratios = new Map<string, number>();
@@ -41,8 +42,9 @@ export const QuestionImage = memo(function QuestionImage({ q }: { q: Question })
 export const QuestionBadge = memo(function QuestionBadge({ q }: { q: Question }) {
   const s = useStyles();
   const numbering = useStore((st) => st.settings.numbering);
+  const dir = useDir();
   return (
-    <View style={s.badge}>
+    <View style={[s.badge, dir.rtl && s.badgeRtl]}>
       <Text style={s.badgeText}>
         {q.st ? (
           `${STATES[q.st]} · ${q.id.split('-')[1]}`
@@ -114,9 +116,10 @@ export const MemoryHint = memo(function MemoryHint({ q }: { q: Question }) {
 /** The gold "long-press a word" tip and similar notes (.hint). */
 export function Tip({ children }: { children: string }) {
   const s = useStyles();
+  const dir = useDir();
   return (
     <View style={s.tip}>
-      <Text style={s.tipText}>{children}</Text>
+      <Text style={[s.tipText, dir.text]}>{children}</Text>
     </View>
   );
 }
@@ -131,6 +134,7 @@ export const useStyles = themedStyles((t) => ({
     paddingVertical: space.xs,
     borderRadius: radii.pill,
   },
+  badgeRtl: { alignSelf: 'flex-end' },
   badgeText: { fontSize: font.size.xs, fontWeight: font.weight.heavy, color: t.muted },
   badgeAlt: { fontWeight: font.weight.semibold, opacity: 0.7 },
   tr: {

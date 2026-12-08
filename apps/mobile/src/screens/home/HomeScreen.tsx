@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
 import { useFocusEffect, useNavigation, type CompositeNavigationProp } from '@react-navigation/native';
@@ -15,6 +15,7 @@ import { accuracy, displayStats, refreshStats } from '@lid/core/sync';
 import { buttonColors, font, radii, space } from '@lid/tokens/theme';
 import type { RootStackParamList, TabParamList } from '../../navigation';
 import { haptic } from '../../lib/haptics';
+import { STATE_ARMS } from '../../data/states';
 import { useTheme } from '../../theme';
 import { Avatar, Card, Screen, Txt } from '../../ui';
 import { useDir } from '../profile/dir';
@@ -73,9 +74,14 @@ export function HomeScreen() {
         >
           <Avatar emoji={profile.emoji} color={profile.color} size={36} />
         </Pressable>
-        <Text style={[styles.stateChip, { color: th.muted }, dir.text]} numberOfLines={1}>
-          {state ? STATES[state] : ''}
-        </Text>
+        <View style={[styles.stateBox, dir.row]}>
+          {state && STATE_ARMS[state] && (
+            <Image source={STATE_ARMS[state]} style={styles.arms} resizeMode="contain" accessibilityIgnoresInvertColors />
+          )}
+          <Text style={[styles.stateChip, { color: th.muted }, dir.text]} numberOfLines={1}>
+            {state ? STATES[state] : ''}
+          </Text>
+        </View>
         <Text
           style={[styles.streak, { color: stats.streak > 0 ? th.orange : th.muted }]}
           accessibilityLabel={`${stats.streak} ${t.dayStreak}`}
@@ -248,7 +254,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   topbar: { alignItems: 'center', gap: space.ml },
-  stateChip: { flex: 1, fontWeight: font.weight.bold, fontSize: font.size.md },
+  stateBox: { flex: 1, alignItems: 'center', gap: space.sm },
+  arms: { width: 18, height: 18 },
+  stateChip: { flexShrink: 1, fontWeight: font.weight.bold, fontSize: font.size.md },
   streak: { fontWeight: font.weight.black, fontSize: font.size.xl },
   off: { opacity: 0.4 },
   goalCard: { alignItems: 'center', gap: space.xl },

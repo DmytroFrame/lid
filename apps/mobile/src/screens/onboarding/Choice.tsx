@@ -1,7 +1,8 @@
 import { memo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { STATES } from '@lid/shared/constants';
 import { font, radii, space } from '@lid/tokens/theme';
+import { STATE_ARMS } from '../../data/states';
 import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme';
 import { useDir } from '../profile/dir';
@@ -9,14 +10,14 @@ import { useDir } from '../profile/dir';
 /** The web's .choice tile: 3D-bordered button in a two-column grid, blue when selected, ✓ when current. */
 export const Choice = memo(function Choice({
   label,
-  badge,
+  image,
   selected,
   check,
   onPress,
 }: {
   label: string;
-  /** Short text in a round badge before the label (state code instead of the web's coat of arms). */
-  badge?: string;
+  /** Picture before the label (a state's coat of arms). */
+  image?: ImageSourcePropType;
   selected?: boolean;
   check?: boolean;
   onPress: () => void;
@@ -43,11 +44,7 @@ export const Choice = memo(function Choice({
         },
       ]}
     >
-      {badge && (
-        <View style={[styles.badge, { backgroundColor: t.surface2, borderColor: t.border }]}>
-          <Text style={[styles.badgeText, { color: t.muted }]}>{badge}</Text>
-        </View>
-      )}
+      {image && <Image source={image} style={styles.image} resizeMode="contain" accessibilityIgnoresInvertColors />}
       <Text style={[styles.label, { color: t.text }, dir.text]} numberOfLines={2}>
         {label}
       </Text>
@@ -75,7 +72,7 @@ export function StatePicker({ value, onChange }: { value: string | null; onChang
   return (
     <ChoiceGrid>
       {Object.entries(STATES).map(([code, name]) => (
-        <Choice key={code} label={name} badge={code} selected={value === code} onPress={() => onChange(code)} />
+        <Choice key={code} label={name} image={STATE_ARMS[code]} selected={value === code} onPress={() => onChange(code)} />
       ))}
     </ChoiceGrid>
   );
@@ -95,6 +92,5 @@ const styles = StyleSheet.create({
   },
   label: { flex: 1, fontSize: font.size.base, fontWeight: font.weight.bold },
   check: { fontWeight: font.weight.black, fontSize: font.size.lg },
-  badge: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontSize: font.size.xxs, fontWeight: font.weight.heavy },
+  image: { width: 28, height: 28 },
 });

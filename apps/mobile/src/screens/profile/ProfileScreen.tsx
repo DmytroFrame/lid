@@ -18,6 +18,7 @@ import {
 import { accuracy, displayStats, flush, pullProgress, refreshStats } from '@lid/core/sync';
 import { font, radii, space, type Theme } from '@lid/tokens/theme';
 import { haptic } from '../../lib/haptics';
+import { STATE_ARMS } from '../../data/states';
 import { useTheme } from '../../theme';
 import { Avatar, Button, Card, Screen, Txt } from '../../ui';
 import { versionLabel } from '../about/version';
@@ -29,7 +30,11 @@ import { SelectRow, SwitchRow, type Option } from './SelectSheet';
 
 const UI_OPTIONS: Option<UiLang>[] = sortLangs(UI_LANGS).map((l) => ({ value: l, label: LANG_NAMES[l] }));
 const TR_OPTIONS: Option<Lang>[] = sortLangs(TR_LANGS).map((l) => ({ value: l, label: LANG_NAMES[l] }));
-const STATE_OPTIONS: Option<string>[] = Object.entries(STATES).map(([code, name]) => ({ value: code, label: name }));
+const STATE_OPTIONS: Option<string>[] = Object.entries(STATES).map(([code, name]) => ({
+  value: code,
+  label: name,
+  icon: STATE_ARMS[code],
+}));
 const MONO = Platform.select({ ios: font.mono, default: 'monospace' });
 
 export function ProfileScreen() {

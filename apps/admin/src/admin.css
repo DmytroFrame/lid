@@ -13,6 +13,10 @@
   /* Validated categorical slots (dataviz reference palette) */
   --series-1: #2a78d6;
   --series-2: #eb6834;
+  --tab-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.18),
+    0 3px 10px rgba(0, 0, 0, 0.1),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.6);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -26,6 +30,10 @@
     --muted: #8f8e86;
     --series-1: #3987e5;
     --series-2: #d95926;
+    --tab-shadow:
+      0 14px 38px rgba(0, 0, 0, 0.6),
+      0 3px 10px rgba(0, 0, 0, 0.3),
+      inset 0 0.5px 0 rgba(255, 255, 255, 0.08);
   }
 }
 * {
@@ -166,6 +174,7 @@ select {
   border: none;
   text-align: left;
   display: flex;
+  align-items: center;
   gap: 10px;
   padding: 9px 10px;
   color: var(--text-2);
@@ -175,6 +184,24 @@ select {
   background: color-mix(in srgb, var(--brand) 14%, transparent);
   color: var(--text);
   font-weight: 700;
+}
+.nav-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sidebar nav button.active .nav-icon {
+  color: var(--brand);
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+  stroke-width: 2;
+}
+.nav-icon .nf {
+  fill: none;
 }
 .version {
   margin-top: auto;
@@ -598,20 +625,24 @@ tr.banned {
   .topbar .brand {
     padding: 0;
   }
+  /* Same floating pill as the learner app's .tabbar (apps/web/src/styles/global.css). */
   .sidebar {
     position: fixed;
     top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    max-width: 520px;
     height: auto;
+    margin: 0 auto;
     z-index: 10;
-    padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px);
-    border-right: none;
-    border-top: 1px solid var(--border);
-    background: color-mix(in srgb, var(--surface) 88%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    padding: 5px;
+    border: none;
+    border-radius: 32px;
+    background: color-mix(in srgb, var(--surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: var(--tab-shadow);
   }
   .sidebar > .brand,
   .sidebar .lang-select,
@@ -621,20 +652,33 @@ tr.banned {
   }
   .sidebar nav {
     flex-direction: row;
-    justify-content: space-around;
+    gap: 2px;
   }
   .sidebar nav button {
     flex: 1;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 6px 2px;
-    font-size: 11px;
+    gap: 1px;
+    padding: 6px 0 5px;
+    border-radius: 26px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
     min-width: 0;
+    transition: transform 0.12s;
+  }
+  .sidebar nav button:active {
+    transform: scale(0.94);
+  }
+  .sidebar nav button.active {
+    color: var(--brand);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--brand) 13%, transparent);
   }
   .nav-icon {
-    font-size: 20px;
-    line-height: 1;
+    width: 25px;
+    height: 25px;
   }
   .nav-label {
     max-width: 100%;
@@ -643,7 +687,8 @@ tr.banned {
     white-space: nowrap;
   }
   .content {
-    padding: 16px 16px calc(env(safe-area-inset-bottom) + 90px);
+    /* Clear of the floating bar: 10 offset + ~60 bar + gap (web --tabbar-h + 16). */
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 100px);
   }
   .version-mobile {
     display: block;

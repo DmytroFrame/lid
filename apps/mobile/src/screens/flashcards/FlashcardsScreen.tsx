@@ -11,6 +11,7 @@ import { font, radii, space } from '@lid/tokens/theme';
 import type { RootStackParamList } from '../../navigation';
 import { Button, Chip, Loader } from '../../ui';
 import { haptic } from '../../lib/haptics';
+import { useDir } from '../profile/dir';
 import {
   Explanation,
   MemoryHint,
@@ -70,6 +71,7 @@ function Flashcards({ topic }: { topic: string | null }) {
 function Deck({ initial, onRestart }: { initial: Question[]; onRestart: () => void }) {
   const t = useT();
   const s = useStyles();
+  const dir = useDir();
   const navigation = useNavigation();
   const [queue, setQueue] = useState(initial);
   const [flipped, setFlipped] = useState(false);
@@ -133,7 +135,7 @@ function Deck({ initial, onRestart }: { initial: Question[]; onRestart: () => vo
           entering={flipped ? FlipInEasyY.duration(350) : FadeInDown.duration(250)}
         >
           <Pressable onPress={flipped ? undefined : flip} disabled={flipped} style={s.card} accessibilityRole="button">
-            <View style={s.meta}>
+            <View style={[s.meta, dir.row]}>
               <QuestionBadge q={q} />
             </View>
             <TranslatableText
@@ -147,7 +149,7 @@ function Deck({ initial, onRestart }: { initial: Question[]; onRestart: () => vo
             <QuestionImage q={q} />
             {flipped ? (
               <View style={s.answer}>
-                <Text style={s.answerText}>
+                <Text style={[s.answerText, dir.rtl && s.alignEnd]}>
                   ✅ <TranslatableText qid={q.id} text={q.a[q.s]} style={s.answerText} />
                 </Text>
                 {showTr && <TrLine q={q} part={q.s} />}
@@ -159,7 +161,7 @@ function Deck({ initial, onRestart }: { initial: Question[]; onRestart: () => vo
         </Animated.View>
 
         {flipped && (
-          <View style={s.tools}>
+          <View style={[s.tools, dir.row]}>
             <Chip
               label={`🌐 ${showTr ? t.hideTranslation : t.showTranslation}`}
               on={showTr}
@@ -173,7 +175,7 @@ function Deck({ initial, onRestart }: { initial: Question[]; onRestart: () => vo
 
       <SessionFoot more={scroll.more} onMore={scroll.scrollDown}>
         {flipped ? (
-          <View style={s.row}>
+          <View style={[s.row, dir.row]}>
             <Button title={t.didntKnow} variant="danger" haptics={false} style={s.flex} onPress={() => answer(false)} />
             <Button title={t.knew} haptics={false} style={s.flex} onPress={() => answer(true)} />
           </View>
@@ -220,6 +222,7 @@ const useStyles = themedStyles((t) => ({
     fontSize: font.size.base * 1.15,
     writingDirection: 'ltr',
   },
+  alignEnd: { textAlign: 'right' },
   hint: { color: t.muted, fontSize: font.size.sm, textAlign: 'center' },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
   row: { flexDirection: 'row', gap: space.md },

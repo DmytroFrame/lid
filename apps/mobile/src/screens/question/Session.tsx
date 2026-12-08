@@ -15,6 +15,7 @@ import { useT } from '@lid/core/i18n';
 import { font, layout, space } from '@lid/tokens/theme';
 import { ProgressBar } from '../../ui';
 import { useTheme } from '../../theme';
+import { useDir } from '../profile/dir';
 import { themedStyles } from './themed';
 
 /**
@@ -34,8 +35,10 @@ export function SessionTop({ progress, onClose, right }: { progress: number; onC
   const t = useT();
   const theme = useTheme();
   const s = useStyles();
+  const dir = useDir();
+  // RTL: the close button moves to the right and the bar fills from the right.
   return (
-    <View style={s.top}>
+    <View style={[s.top, dir.row]}>
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t.quit} hitSlop={12} style={s.close}>
         <Text style={s.closeText}>✕</Text>
       </Pressable>

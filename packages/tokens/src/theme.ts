@@ -155,9 +155,27 @@ export const space = {
 
 export const layout = {
   maxWidth: 560,
+  /**
+   * Space reserved above the home indicator for the floating tab bar (CSS --tabbar-h): the bar's bottom offset
+   * plus its height (tabBar.bottom + tabBar.height = 70) and a 14 gap. Content and the live pill sit above it.
+   */
   tabBarHeight: 84,
   buttonBorderBottom: 4,
   buttonBorder: 2,
+} as const;
+
+/** Floating pill tab bar (.tabbar / .tab). */
+export const tabBar = {
+  /** left/right inset from the screen edge. */
+  side: 12,
+  /** Offset above the safe-area bottom inset. */
+  bottom: 10,
+  /** Rendered height: padding 5 + tab (6 + icon 25 + gap 1 + label 13 + 5) + padding 5. */
+  height: 60,
+  maxWidth: 520,
+  radius: 32,
+  padding: 5,
+  icon: 25,
 } as const;
 
 export const font = {

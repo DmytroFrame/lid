@@ -17,6 +17,8 @@ import { AVATAR_COLORS } from '@lid/shared/constants';
 import { genderOf, splitArticle, type Gender } from '@lid/core/vocab';
 import { buttonColors, font, genderColors, layout, radii, space, type Theme } from '@lid/tokens/theme';
 import { haptic } from '../lib/haptics';
+import { useDir } from '../screens/profile/dir';
+import { useTabBarInset } from './TabBar';
 import { useTheme } from '../theme';
 
 /**
@@ -38,14 +40,17 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
+  // Inside the tabs the content scrolls under the floating bar but can always be scrolled clear of it.
+  const barInset = useTabBarInset();
+  const pad = barInset ? { paddingBottom: space.screen + barInset } : null;
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: t.bg }, style]} edges={edges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.content, pad, contentStyle]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (
-        <View style={[styles.content, styles.fill, contentStyle]}>{children}</View>
+        <View style={[styles.content, styles.fill, pad, contentStyle]}>{children}</View>
       )}
     </SafeAreaView>
   );
@@ -151,12 +156,13 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
 
 export function Chip({ label, on, onPress, dot }: { label: string; on?: boolean; onPress?: () => void; dot?: string }) {
   const t = useTheme();
+  const dir = useDir();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      style={[styles.chip, { borderColor: on ? t.blue : t.border, backgroundColor: on ? t.blue : t.surface }]}
+      style={[styles.chip, dir.row, { borderColor: on ? t.blue : t.border, backgroundColor: on ? t.blue : t.surface }]}
     >
       {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
       <Text style={[styles.chipText, { color: on ? t.onAccent : t.text }]}>{label}</Text>
@@ -164,10 +170,12 @@ export function Chip({ label, on, onPress, dot }: { label: string; on?: boolean;
   );
 }
 
+/** Fills from the reading start: from the right in RTL UI languages. */
 export function ProgressBar({ value, color, height = 14 }: { value: number; color?: string; height?: number }) {
   const t = useTheme();
+  const dir = useDir();
   return (
-    <View style={[styles.track, { backgroundColor: t.border, height, borderRadius: height / 2 }]}>
+    <View style={[styles.track, dir.row, { backgroundColor: t.border, height, borderRadius: height / 2 }]}>
       <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height, borderRadius: height / 2, backgroundColor: color ?? t.green }} />
     </View>
   );
@@ -175,8 +183,9 @@ export function ProgressBar({ value, color, height = 14 }: { value: number; colo
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const t = useTheme();
+  const dir = useDir();
   return (
-    <View style={[styles.segmented, { backgroundColor: t.surface2, borderColor: t.border }]}>
+    <View style={[styles.segmented, dir.row, { backgroundColor: t.surface2, borderColor: t.border }]}>
       {options.map((o) => {
         const on = o.value === value;
         return (

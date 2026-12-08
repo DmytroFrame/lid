@@ -13,6 +13,7 @@ import { font, radii, space } from '@lid/tokens/theme';
 import type { Mode, RootStackParamList } from '../../navigation';
 import { Button, Chip, Loader } from '../../ui';
 import { haptic } from '../../lib/haptics';
+import { useDir } from '../profile/dir';
 import {
   Burst,
   Explanation,
@@ -73,6 +74,7 @@ type AnswerState = 'idle' | 'selected' | 'correct' | 'wrong';
 function Session({ questions, mode, onRestart }: { questions: Question[]; mode: Mode; onRestart: () => void }) {
   const t = useT();
   const s = useStyles();
+  const dir = useDir();
   const navigation = useNavigation();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -162,7 +164,7 @@ function Session({ questions, mode, onRestart }: { questions: Question[]; mode: 
       />
 
       <ScrollView {...scroll.props} style={s.flex} contentContainerStyle={s.body}>
-        <View style={s.meta}>
+        <View style={[s.meta, dir.row]}>
           <QuestionBadge q={q} />
           <Chip
             label={`🌐 ${showTr ? t.hideTranslation : t.showTranslation}`}
@@ -203,17 +205,17 @@ function Session({ questions, mode, onRestart }: { questions: Question[]; mode: 
       {checked ? (
         <Animated.View entering={SlideInDown.duration(180)}>
           <SessionFoot style={correct ? s.ok : s.bad}>
-            <Animated.Text entering={ZoomIn.duration(300)} style={[s.fbTitle, correct ? s.okText : s.badText]}>
+            <Animated.Text entering={ZoomIn.duration(300)} style={[s.fbTitle, dir.text, correct ? s.okText : s.badText]}>
               {correct ? `✅ ${t.correct}` : `❌ ${t.wrong}`}
             </Animated.Text>
             {!correct && (
-              <Text style={[s.fbAnswer, s.badText]}>
+              <Text style={[s.fbAnswer, s.badText, dir.rtl && s.alignEnd]}>
                 {LETTERS[order.indexOf(q.s)]}. {q.a[q.s]}
               </Text>
             )}
             <Pressable onPress={() => setShowExpl((v) => !v)} accessibilityRole="button" hitSlop={6}>
-              <Text style={s.summary}>
-                {showExpl ? '▾' : '▸'} {t.explanation}
+              <Text style={[s.summary, dir.text]}>
+                {showExpl ? '▾' : dir.rtl ? '◂' : '▸'} {t.explanation}
               </Text>
             </Pressable>
             {showExpl && (
@@ -258,6 +260,7 @@ const Answer = memo(function Answer({
   onTranslateAll: () => void;
 }) {
   const s = useStyles();
+  const dir = useDir();
   const pick = disabled ? undefined : () => onPick(i);
   return (
     <Jolted kind={jolt}>
@@ -266,7 +269,7 @@ const Answer = memo(function Answer({
         disabled={disabled}
         accessibilityRole="button"
         accessibilityState={{ disabled, selected: state === 'selected' }}
-        style={[s.answer, state !== 'idle' && s[state]]}
+        style={[s.answer, dir.row, state !== 'idle' && s[state]]}
       >
         <View style={s.letter}>
           <Text style={s.letterText}>{LETTERS[pos]}</Text>
@@ -308,6 +311,7 @@ function Timer({ deadline, onEnd }: { deadline: number; onEnd: () => void }) {
 function Summary({ results, mode, onRestart }: { results: Result[]; mode: Mode; onRestart: () => void }) {
   const t = useT();
   const s = useStyles();
+  const dir = useDir();
   const navigation = useNavigation();
   const stats = useStore(displayStats);
   const right = results.filter((r) => r.choice === r.q.s).length;
@@ -341,13 +345,13 @@ function Summary({ results, mode, onRestart }: { results: Result[]; mode: Mode; 
 
         {wrong.length > 0 && (
           <View style={s.review}>
-            <Text style={s.h3}>{t.mistakes}</Text>
+            <Text style={[s.h3, dir.text]}>{t.mistakes}</Text>
             {wrong.map(({ q, choice }) => (
               <View key={q.id} style={s.card}>
                 <QuestionBadge q={q} />
                 <TranslatableText qid={q.id} text={q.q} style={s.qTextSm} />
-                <Text style={s.ansWrong}>✗ {q.a[choice]}</Text>
-                <Text style={s.ansRight}>✓ {q.a[q.s]}</Text>
+                <Text style={[s.ansWrong, dir.rtl && s.alignEnd]}>✗ {q.a[choice]}</Text>
+                <Text style={[s.ansRight, dir.rtl && s.alignEnd]}>✓ {q.a[q.s]}</Text>
               </View>
             ))}
           </View>
@@ -369,6 +373,8 @@ const useStyles = themedStyles((t) => ({
   text: { color: t.text, fontSize: font.size.base, textAlign: 'center' },
   muted: { color: t.muted, fontSize: font.size.base, textAlign: 'center' },
   bold: { fontWeight: font.weight.heavy },
+  /** German (LTR) text placed on the right of an RTL layout. */
+  alignEnd: { textAlign: 'right' },
   counter: { color: t.muted, fontSize: font.size.sm },
   timer: { color: t.text, fontWeight: font.weight.heavy, fontVariant: ['tabular-nums'] },
   timerLow: { color: t.red },

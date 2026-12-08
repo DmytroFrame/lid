@@ -1,10 +1,10 @@
-import { Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useT } from '@lid/core/i18n';
 import { useStore } from '@lid/core/store';
-import { font } from '@lid/tokens/theme';
-import { useTheme } from './theme';
+import { tabBar } from '@lid/tokens/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabBar } from './ui/TabBar';
 import { AboutScreen } from './screens/about/AboutScreen';
 import { CatalogScreen } from './screens/catalog/CatalogScreen';
 import { FlashcardsScreen } from './screens/flashcards/FlashcardsScreen';
@@ -61,17 +61,13 @@ declare global {
 const Tab = createBottomTabNavigator<TabParamList>();
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const TAB_GLYPHS: Record<keyof TabParamList, string> = {
-  Home: '🏠',
-  Questions: '❓',
-  Vocab: '📖',
-  Ranking: '🏆',
-  Profile: '👤',
-};
+const renderTabBar = (props: Parameters<typeof TabBar>[0]) => <TabBar {...props} />;
 
 function Tabs() {
-  const t = useTheme();
   const s = useT();
+  const { bottom } = useSafeAreaInsets();
+  // Catalog and vocab lists don't use the kit's Screen, so their scene stops above the floating bar.
+  const clearBar = { sceneStyle: { paddingBottom: bottom + tabBar.bottom + tabBar.height } };
   const labels: Record<keyof TabParamList, string> = {
     Home: s.home,
     Questions: s.catalog,
@@ -86,16 +82,12 @@ function Tabs() {
         // Keep tabs mounted after first visit; the first one renders immediately, the rest lazily.
         lazy: true,
         tabBarLabel: labels[route.name],
-        tabBarActiveTintColor: t.brand,
-        tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.border },
-        tabBarLabelStyle: { fontWeight: font.weight.heavy },
-        tabBarIcon: ({ focused }) => <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>{TAB_GLYPHS[route.name]}</Text>,
       })}
+      tabBar={renderTabBar}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Questions" component={CatalogScreen} />
-      <Tab.Screen name="Vocab" component={VocabScreen} />
+      <Tab.Screen name="Questions" component={CatalogScreen} options={clearBar} />
+      <Tab.Screen name="Vocab" component={VocabScreen} options={clearBar} />
       <Tab.Screen name="Ranking" component={LeaderboardScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

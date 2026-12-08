@@ -28,6 +28,7 @@ import { addWord, removeWord, vocabId, type Gender } from '@lid/core/vocab';
 import { font, radii, space } from '@lid/tokens/theme';
 import { Button, GermanWord } from '../../ui';
 import { haptic } from '../../lib/haptics';
+import { useDir } from '../profile/dir';
 import { alpha, themedStyles } from './themed';
 
 const WORD_RE = /([\p{L}\p{N}][\p{L}\p{N}'’-]*)/u;
@@ -59,6 +60,8 @@ export const TranslatableText = memo(function TranslatableText({
 }) {
   const { open } = useContext(PopoverCtx);
   const s = useStyles();
+  // German stays left-to-right; in an RTL UI it only aligns to the right like the surrounding layout.
+  const rtl = useDir().rtl;
   const parts = useMemo(() => text.split(WORD_RE), [text]);
   // Highlighted word while its popover is open; keyed by text so a recycled list row never inherits it.
   const [active, setActive] = useState<{ text: string; i: number } | null>(null);
@@ -75,7 +78,7 @@ export const TranslatableText = memo(function TranslatableText({
 
   const activeIdx = active?.text === text ? active.i : -1;
   return (
-    <Text style={[s.de, style]} onPress={onPress} suppressHighlighting>
+    <Text style={[s.de, rtl && s.deRtl, style]} onPress={onPress} suppressHighlighting>
       {parts.map((p, i) =>
         i % 2 === 1 ? (
           <Text
@@ -202,6 +205,7 @@ function VocabToggle({ result, target }: { result: Result; target: Target }) {
 
 const useStyles = themedStyles((t) => ({
   de: { writingDirection: 'ltr' },
+  deRtl: { textAlign: 'right' },
   active: { backgroundColor: alpha(t.blue, 0.25), color: t.text },
   pop: {
     position: 'absolute',
