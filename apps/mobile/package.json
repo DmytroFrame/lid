@@ -16,6 +16,8 @@
     "@lid/shared": "*",
     "@lid/tokens": "*",
     "@react-native-community/netinfo": "12.0.1",
+    "@react-native-firebase/app": "27.2.0",
+    "@react-native-firebase/messaging": "27.2.0",
     "@react-navigation/bottom-tabs": "7.22.1",
     "@react-navigation/native": "7.5.3",
     "@react-navigation/native-stack": "7.21.2",

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useT } from '@lid/core/i18n';
 import { updateSettings, useStore } from '@lid/core/store';
 import { font, space } from '@lid/tokens/theme';
-import { enablePush, PUSH_AVAILABLE, usePushSubscribed } from '../../lib/push';
+import { enablePush, pushAvailable, usePushSubscribed } from '../../lib/push';
 import { Button, Card, Txt } from '../../ui';
 import { LinkButton } from '../onboarding/LinkButton';
 import { useDir } from '../profile/dir';
@@ -13,7 +13,7 @@ export function PushPrompt({ show }: { show: boolean }) {
   const dir = useDir();
   const dismissed = useStore((s) => s.settings.pushPromptDismissed);
   const subscribed = usePushSubscribed();
-  if (!PUSH_AVAILABLE || !show || dismissed || subscribed !== false) return null;
+  if (!pushAvailable() || !show || dismissed || subscribed !== false) return null;
   const close = () => updateSettings({ pushPromptDismissed: true });
   return (
     <Card>
