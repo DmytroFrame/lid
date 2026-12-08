@@ -58,7 +58,8 @@ export function App() {
   usePushSync();
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // The catalog restores its own scroll position.
+    if (location !== '/catalog') window.scrollTo(0, 0);
   }, [location]);
 
   if (!hasProfile || !hasState || adding) {

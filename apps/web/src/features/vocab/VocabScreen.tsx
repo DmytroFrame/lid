@@ -38,7 +38,17 @@ export function Vocab() {
       </h2>
 
       {words.length === 0 ? (
-        <p className="card muted">{t.vocabEmpty}</p>
+        <div className="card vocab-empty">
+          <div className="vocab-empty-demo" aria-hidden>
+            <span className="vocab-empty-word">Wahl</span>
+            <span className="vocab-empty-finger">👆</span>
+          </div>
+          <h3>{t.vocabEmptyTitle}</h3>
+          <p className="muted">{t.vocabEmpty}</p>
+          <Link href="/catalog" className="btn btn-primary btn-block">
+            {t.vocabEmptyAction}
+          </Link>
+        </div>
       ) : (
         <>
           <Link href="/vocab/cards" className="big-action purple">

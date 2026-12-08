@@ -1249,6 +1249,48 @@ textarea.input {
   padding: 10px 12px;
   text-align: start;
 }
+.vocab-empty {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+  gap: 10px;
+}
+.vocab-empty h3 {
+  margin: 4px 0 0;
+}
+.vocab-empty p {
+  margin: 0 0 6px;
+}
+/* A word being long-pressed: the gesture the empty state teaches. */
+.vocab-empty-demo {
+  position: relative;
+  padding: 10px 0 18px;
+}
+.vocab-empty-word {
+  font-size: 1.6rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+.vocab-empty-finger {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  font-size: 1.6rem;
+  animation: vocab-press 1.8s ease-in-out infinite;
+}
+@keyframes vocab-press {
+  0%,
+  100% {
+    transform: translate(-10%, 6px);
+  }
+  40%,
+  70% {
+    transform: translate(-10%, 0) scale(0.9);
+  }
+}
 .vocab-de {
   font-size: 1.1rem;
 }

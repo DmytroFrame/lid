@@ -1,7 +1,8 @@
-import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { STATES } from '@lid/shared/constants';
 import { AREAS, STATE_TOPIC_ID, topicsFor, type Area } from '@lid/shared/topics';
+import { catalogSession, useCatalogCollapsed, type CatalogArea } from '@lid/core/catalogView';
 import { Explanation, MemoryHint, QuestionBadge, QuestionImage, TrLine } from '@/components/question/QuestionParts';
 import { TranslatableText } from '@/components/question/WordTranslate';
 import { isMastered } from '@lid/core/learn';
@@ -25,13 +26,32 @@ export function Catalog() {
   const state = useStore((s) => s.settings.state);
   const progress = useStore(activeProgress);
   const numbering = useStore((s) => s.settings.numbering);
-  const [query, setQuery] = useState('');
-  const [area, setArea] = useState<Area | 'land' | 'all'>('all');
-  const [reveal, setReveal] = useState(false);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Search, filter and scroll come back while the app stays open; open/closed sections are a setting.
+  const [query, setQuery] = useState(catalogSession.query);
+  const [area, setArea] = useState<CatalogArea>(catalogSession.area);
+  const [reveal, setReveal] = useState(catalogSession.reveal);
+  const [collapsed, toggleCollapsed] = useCatalogCollapsed();
   const q = useDeferredValue(query.trim().toLowerCase());
   // ~40 DOM nodes per card (every word is long-pressable): render in pages, not all 310 at once.
-  const [limit, sentinel] = useProgressive(PAGE, `${q}|${area}`);
+  const [limit, sentinel] = useProgressive(PAGE, `${q}|${area}`, catalogSession.rendered);
+
+  useEffect(() => {
+    Object.assign(catalogSession, { query, area, reveal, rendered: limit });
+  }, [query, area, reveal, limit]);
+
+  const loaded = !!all;
+  // Layout effect: its cleanup runs before the next screen shrinks the page, so that scroll isn't recorded.
+  useLayoutEffect(() => {
+    if (!loaded) return;
+    // After App's scroll reset for the new route has run.
+    const frame = requestAnimationFrame(() => window.scrollTo(0, catalogSession.offset));
+    const onScroll = () => (catalogSession.offset = window.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [loaded]);
 
   const sections = useMemo<Section[]>(() => {
     if (!all) return [];
@@ -100,7 +120,7 @@ export function Catalog() {
         return (
           <section key={s.id} className="topic" style={{ '--topic': color } as React.CSSProperties}>
             {showArea && <h3 className="area-title">{s.area === 'land' ? t.stateQuestions : AREAS[s.area].name}</h3>}
-            <button className="topic-head" onClick={() => setCollapsed((c) => ({ ...c, [s.id]: !c[s.id] }))}>
+            <button className="topic-head" onClick={() => toggleCollapsed(s.id)}>
               <span className="topic-caret">{open ? '▾' : '▸'}</span>
               <span className="topic-name">{s.name}</span>
               <span className="topic-count">

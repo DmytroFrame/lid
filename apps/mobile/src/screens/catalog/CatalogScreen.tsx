@@ -9,12 +9,21 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FlashList, useRecyclingState, type ListRenderItem } from '@shopify/flash-list';
+import { FlashList, useRecyclingState, type FlashListRef, type ListRenderItem } from '@shopify/flash-list';
 import { useNavigation } from '@react-navigation/native';
 import { STATES } from '@lid/shared/constants';
 import { AREAS, STATE_TOPIC_ID, topicsFor, type Area } from '@lid/shared/topics';
+import { catalogSession, useCatalogCollapsed, type CatalogArea } from '@lid/core/catalogView';
 import { useT } from '@lid/core/i18n';
 import { isMastered } from '@lid/core/learn';
 import { answerOrder, poolFor, questionNumber, useQuestions, type Question } from '@lid/core/questions';
@@ -65,10 +74,15 @@ function Catalog() {
   const state = useStore((st) => st.settings.state);
   const progress = useStore(activeProgress);
   const numbering = useStore((st) => st.settings.numbering);
-  const [query, setQuery] = useState('');
-  const [area, setArea] = useState<Area | 'land' | 'all'>('all');
-  const [reveal, setReveal] = useState(false);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  // Search, filter and scroll come back while the app stays open; open/closed sections are a setting.
+  const [query, setQuery] = useState(catalogSession.query);
+  const [area, setArea] = useState<CatalogArea>(catalogSession.area);
+  const [reveal, setReveal] = useState(catalogSession.reveal);
+  const [collapsed, toggle] = useCatalogCollapsed();
+  const listRef = useRef<FlashListRef<Item>>(null);
+  useEffect(() => {
+    Object.assign(catalogSession, { query, area, reveal });
+  }, [query, area, reveal]);
   const q = useDeferredValue(query.trim().toLowerCase());
   const rowStates = useRef(new Map<string, RowState>()).current;
 
@@ -126,7 +140,6 @@ function Catalog() {
     return out;
   }, [visible, collapsed, q, progress, reveal, numbering, t]);
 
-  const toggle = useCallback((id: string) => setCollapsed((c) => ({ ...c, [id]: !c[id] })), []);
   const learn = useCallback(
     (id: string) => navigation.navigate('Practice', { mode: 'lesson', topic: id }),
     [navigation],
@@ -153,6 +166,17 @@ function Catalog() {
     },
     [s, toggle, learn],
   );
+
+  // The screen can remount (profile switch, numbering change): go back to where the learner was.
+  const restored = useRef(false);
+  const restoreScroll = useCallback(() => {
+    if (restored.current) return;
+    restored.current = true;
+    if (catalogSession.offset > 0) listRef.current?.scrollToOffset({ offset: catalogSession.offset, animated: false });
+  }, []);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    catalogSession.offset = e.nativeEvent.contentOffset.y;
+  }, []);
 
   if (!all) return <Loader />;
 
@@ -210,6 +234,10 @@ function Catalog() {
           contentContainerStyle={s.list}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
+          ref={listRef}
+          onScroll={onScroll}
+          scrollEventThrottle={100}
+          onLoad={restoreScroll}
         />
       </RowStates.Provider>
     </SafeAreaView>

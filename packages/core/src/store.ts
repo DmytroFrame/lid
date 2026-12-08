@@ -20,6 +20,8 @@ export type Settings = {
   push: PushPrefs;
   /** The home-screen card offering notifications was closed. */
   pushPromptDismissed: boolean;
+  /** Catalog topic sections the learner closed (by topic id); kept across app restarts. */
+  catalogCollapsed: Record<string, boolean>;
 };
 /** Leitner-style progress per question. `box` grows with consecutive correct answers. */
 export type QProgress = { c: number; w: number; box: number; last: number; lastOk: boolean };
@@ -79,6 +81,7 @@ export function initialState(): State {
       vibration: true,
       push: { remindAt: DEFAULT_REMIND_AT, streakAlerts: true, liveAlerts: true },
       pushPromptDismissed: false,
+      catalogCollapsed: {},
     },
     progress: {},
     queue: {},

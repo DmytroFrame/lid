@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { UiLang } from '@lid/shared/constants';
 import { DEFAULT_REMIND_AT } from '@lid/shared/push';
 import { useT } from '@lid/core/i18n';
 import { updateSettings, useStore, type PushPrefs } from '@lid/core/store';
@@ -20,21 +19,10 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
  * Shown while native push isn't wired up (lib/push.ts). TODO: move into @lid/core strings as `pushComingSoon`
  * (the web's pushUnsupported talks about "this browser").
  */
-const PUSH_SOON: Record<UiLang, string> = {
-  en: 'Notifications in the app are coming soon. Until then, reminders work in the web version.',
-  de: 'Benachrichtigungen in der App kommen bald. Bis dahin funktionieren Erinnerungen in der Web-Version.',
-  uk: 'Сповіщення в застосунку з’являться незабаром. А поки нагадування працюють у веб-версії.',
-  ar: 'ستتوفر الإشعارات في التطبيق قريبًا. حتى ذلك الحين تعمل التذكيرات في نسخة الويب.',
-  th: 'การแจ้งเตือนในแอปจะมาเร็ว ๆ นี้ ระหว่างนี้ใช้การเตือนได้ในเวอร์ชันเว็บ',
-  ro: 'Notificările în aplicație vin în curând. Până atunci, mementourile funcționează în versiunea web.',
-  es: 'Las notificaciones en la app llegarán pronto. Mientras tanto, los recordatorios funcionan en la versión web.',
-};
-
 /** Profile → Notifications: turn push on/off for this device and choose what to receive. */
 export function NotificationSettings() {
   const t = useT();
   const dir = useDir();
-  const uiLang = useStore((s) => s.settings.uiLang);
   const prefs = useStore((s) => s.settings.push);
   const subscribed = usePushSubscribed();
   const [busy, setBusy] = useState(false);
@@ -44,7 +32,7 @@ export function NotificationSettings() {
   if (!PUSH_AVAILABLE) {
     return (
       <Txt variant="small" style={[styles.note, dir.text]}>
-        {PUSH_SOON[uiLang]}
+        {t.pushComingSoon}
       </Txt>
     );
   }
