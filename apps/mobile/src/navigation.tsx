@@ -43,8 +43,13 @@ export type RootStackParamList = {
   Teach: undefined;
   /** /about */
   About: undefined;
-  /** First start, or "add profile" from the profile screen (`initial: 'profile'`). */
+  /** "Add profile" from the profile screen (`initial: 'profile'`). */
   Onboarding: { initial?: 'profile' } | undefined;
+  /**
+   * First start. A separate name from Onboarding: a route that exists in both navigator branches would keep
+   * the user on it when the branch switches, instead of opening the tabs.
+   */
+  Start: undefined;
 };
 
 declare global {
@@ -113,7 +118,7 @@ export function RootNavigator() {
           <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ presentation: 'modal' }} />
         </>
       ) : (
-        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        <Stack.Screen name="Start" component={OnboardingScreen} />
       )}
     </Stack.Navigator>
   );
