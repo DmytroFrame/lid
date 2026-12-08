@@ -67,3 +67,17 @@ describe('store', () => {
     expect(store.activeExams(store.getState())).toEqual([]);
   });
 });
+
+describe('catalog view', () => {
+  it('keeps closed sections in settings; session state is plain memory', async () => {
+    const { store } = await boot();
+    const { catalogSession } = await import('../src/catalogView');
+    expect(store.getState().settings.catalogCollapsed).toEqual({});
+    store.updateSettings({ catalogCollapsed: { ns: true } });
+    expect(store.getState().settings.catalogCollapsed).toEqual({ ns: true });
+    catalogSession.query = 'Wahl';
+    vi.resetModules();
+    const fresh = await import('../src/catalogView');
+    expect(fresh.catalogSession.query).toBe('');
+  });
+});

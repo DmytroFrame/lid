@@ -10,7 +10,8 @@ import { GENDER_COLORS, genderOf, removeWord, splitArticle, type Gender, type Vo
 import { buttonColors, font, radii, space } from '@lid/tokens/theme';
 import { haptic } from '../../lib/haptics';
 import { useTheme } from '../../theme';
-import { Button, Card, Chip, GermanWord } from '../../ui';
+import { Button, Chip, GermanWord } from '../../ui';
+import { VocabEmpty } from './VocabEmpty';
 
 type Item = { w: VocabWord; shown: boolean };
 
@@ -65,9 +66,7 @@ export function VocabScreen() {
       <SafeAreaView style={[styles.fill, { backgroundColor: t.bg }]} edges={['top']}>
         <View style={styles.emptyWrap}>
           {title}
-          <Card>
-            <Text style={[styles.body, { color: t.muted }]}>{s.vocabEmpty}</Text>
-          </Card>
+          <VocabEmpty />
         </View>
       </SafeAreaView>
     );
