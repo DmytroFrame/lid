@@ -1,0 +1,11 @@
+{
+  "extends": "@react-native/typescript-config",
+  "compilerOptions": {
+    "types": [],
+    "jsx": "react-jsx",
+    "lib": ["ES2022"],
+    "noUnusedLocals": true
+  },
+  "include": ["index.js", "src"],
+  "exclude": ["**/node_modules", "**/Pods", "android", "ios"]
+}
