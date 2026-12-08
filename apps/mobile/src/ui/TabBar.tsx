@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { font, layout, tabBar } from '@lid/tokens/theme';
 import { haptic } from '../lib/haptics';
+import { useDir } from '../screens/profile/dir';
 import { useTheme } from '../theme';
 
 /**
@@ -74,12 +75,15 @@ export function useTabBarInset(): number {
 
 export function TabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const t = useTheme();
+  // RTL UI languages read the tabs from the right, like the web under dir="rtl".
+  const dir = useDir();
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: tabBar.bottom + insets.bottom }]}>
       <View
         accessibilityRole="tablist"
         style={[
           styles.bar,
+          dir.row,
           {
             backgroundColor: alpha(t.surface, 0.92),
             borderColor: t.dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)',

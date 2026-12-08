@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand orange (tokens palette.brand) behind the adaptive launcher icon and the splash icon. -->
+    <!-- Brand orange (tokens palette.brand) behind the adaptive launcher icon. -->
     <color name="ic_launcher_background">#FF8A00</color>
     <!-- App background (tokens lightTheme.bg / darkTheme.bg). -->
     <color name="splash_background">#FFFFFF</color>

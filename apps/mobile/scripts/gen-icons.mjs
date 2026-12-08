@@ -47,6 +47,11 @@ const monochrome = adaptive(`
   <rect x="96" y="318" width="200" height="44" rx="22"/><circle cx="380" cy="380" r="84" mask="url(#m)"/></g>`);
 /** iOS launch screen image: the rounded web icon. */
 const launch = readFileSync(join(publicDir, 'icon.svg'), 'utf8');
+/**
+ * Android 12+ splash icon: 240 dp canvas whose centre 160 dp circle stays visible; the rounded tile (128 dp)
+ * fits inside that circle, rounded corners included, so it looks like the iOS launch screen.
+ */
+const splash = svg(`<image href="data:image/svg+xml;base64,${Buffer.from(launch).toString('base64')}" x="56" y="56" width="128" height="128"/>`, '0 0 240 240');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const page = await browser.newPage();
@@ -68,6 +73,7 @@ for (const [d, k] of Object.entries(DENSITIES)) {
   await render(round, 48 * k, join(res, `mipmap-${d}/ic_launcher_round.png`));
   await render(foreground, 108 * k, join(res, `mipmap-${d}/ic_launcher_foreground.png`));
   await render(monochrome, 108 * k, join(res, `mipmap-${d}/ic_launcher_monochrome.png`));
+  await render(splash, 240 * k, join(res, `drawable-${d}/splash_icon.png`));
 }
 
 // iOS app icons (iPhone + iPad) and the launch screen image.
