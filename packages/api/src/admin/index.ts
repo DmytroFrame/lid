@@ -263,6 +263,9 @@ export const adminApp = new Hono<AdminEnv>()
           daily: total(sql`${pushSubs.remindAt} is not null`).as('daily'),
           streak: total(pushSubs.streakAlerts).as('streak'),
           live: total(pushSubs.liveAlerts).as('live'),
+          web: total(sql`${pushSubs.kind} = 'web'`).as('web'),
+          android: total(sql`${pushSubs.kind} = 'fcm' and ${pushSubs.platform} = 'android'`).as('android'),
+          ios: total(sql`${pushSubs.kind} = 'fcm' and ${pushSubs.platform} = 'ios'`).as('ios'),
         })
         .from(pushSubs),
       db.select().from(pushLog).orderBy(desc(pushLog.ts)).limit(50),

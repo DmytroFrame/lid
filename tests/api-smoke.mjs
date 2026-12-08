@@ -112,6 +112,31 @@ check('push: test notification for unknown device → 404', (await call('/push/t
 check('push: unsubscribe', (await call('/push', { method: 'DELETE', token: a.token, body: { endpoint: mine.endpoint } })).status === 200);
 check('push: subscribe again (removed with the account below)', (await call('/push', { method: 'PUT', token: a.token, body: sub() })).status === 200);
 
+// Native app (FCM token). Delivery is skipped locally without FCM_SERVICE_ACCOUNT; the test endpoint still queues.
+const fcmToken = () => `${randomBytes(16).toString('base64url')}:APA91b${randomBytes(110).toString('base64url')}`;
+const native = (extra = {}) => ({ token: fcmToken(), platform: 'android', tz: 'Europe/Berlin', lang: 'uk', remindAt: 1080, streakAlerts: true, liveAlerts: true, ...extra });
+const nput = (body, token = a.token) => call('/push/native', { method: 'PUT', token, body });
+check('native: register needs auth', (await nput(native(), null)).status === 401);
+check('native: short token → 400', (await nput(native({ token: 'abc:def' }))).status === 400);
+check('native: token with URL characters → 400', (await nput(native({ token: `https://evil.example.com/${'x'.repeat(120)}` }))).status === 400);
+check('native: oversized token → 400', (await nput(native({ token: 'a'.repeat(4097) }))).status === 400);
+check('native: unknown platform → 400', (await nput(native({ platform: 'web' }))).status === 400);
+check('native: bad time zone → 400', (await nput(native({ tz: 'Mars/Olympus' }))).status === 400);
+check('native: missing settings → 400', (await nput({ token: fcmToken(), platform: 'ios' })).status === 400);
+const phone = native({ platform: 'ios' });
+check('native: register', (await nput(phone)).status === 200);
+check('native: update settings (same token → same row)', (await nput({ ...phone, remindAt: null, lang: 'de', liveAlerts: false })).status === 200);
+check('native: test notification for this device', (await call('/push/test', { method: 'POST', token: a.token, body: { token: phone.token } })).status === 200);
+check('native: test body must be a valid token', (await call('/push/test', { method: 'POST', token: a.token, body: { token: 'x' } })).status === 400);
+// Five devices per account, web and native together: five newer registrations push the phone out.
+for (let i = 0; i < 5; i++) await nput(native());
+check('native: device cap keeps the five newest', (await call('/push/test', { method: 'POST', token: a.token, body: { token: phone.token } })).status === 404);
+const tablet = native();
+await nput(tablet);
+check('native: delete validation', (await call('/push/native', { method: 'DELETE', token: a.token, body: { token: 'nope' } })).status === 400);
+check('native: unregister', (await call('/push/native', { method: 'DELETE', token: a.token, body: { token: tablet.token } })).status === 200);
+check('native: test after unregister → 404', (await call('/push/test', { method: 'POST', token: a.token, body: { token: tablet.token } })).status === 404);
+
 // --- account deletion
 check('delete account', (await call('/me', { method: 'DELETE', token: a.token })).status === 200);
 check('deleted account cannot authenticate', (await call('/me', { token: a.token })).status === 401);

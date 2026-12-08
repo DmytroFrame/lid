@@ -18,7 +18,8 @@ binding = "DB"
 database_name = "lid-db"
 database_id = "979453e6-e80e-40b2-be34-bfd11b491f52"
 
-# Daily reminders and streak alerts (see src/push.ts). Secret: VAPID_PRIVATE_JWK (`npx @pushforge/builder vapid`).
+# Daily reminders and streak alerts (see src/push.ts). Secrets: VAPID_PRIVATE_JWK (`npx @pushforge/builder vapid`),
+# optionally FCM_SERVICE_ACCOUNT (Firebase service-account JSON, for the native app; see README).
 [triggers]
 crons = ["*/15 * * * *"]
 

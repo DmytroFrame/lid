@@ -6,14 +6,42 @@ import type { AppEnv } from '../env';
 import { auth } from '../middleware/auth';
 import { rateLimit } from '../middleware/rate-limit';
 import { pushText } from '@lid/shared/push';
-import { pushBody, pushEndpoint, validate } from '../validation';
+import { fcmToken, nativePushBody, pushBody, pushDevice, pushEndpoint, validate } from '../validation';
 
-/** Devices one account may register for notifications (phone, tablet, laptop…). */
+/** Devices one account may register for notifications (phone, tablet, laptop…), web and native together. */
 const MAX_DEVICES = 5;
 
+type Db = AppEnv['Variables']['db'];
+type Row = typeof pushSubs.$inferInsert;
+type DeviceFields = Omit<Row, 'id' | 'endpoint' | 'createdAt' | 'updatedAt'>;
+
+/** Creates or updates one device (also moves it to this account after an account switch), then applies the cap. */
+async function upsertDevice(db: Db, userId: string, endpoint: string, fields: DeviceFields) {
+  const now = Date.now();
+  const set = { ...fields, updatedAt: now };
+  await db
+    .insert(pushSubs)
+    .values({ id: crypto.randomUUID(), endpoint, createdAt: now, ...set })
+    .onConflictDoUpdate({ target: pushSubs.endpoint, set })
+    .run();
+  // Keep only the most recently updated devices.
+  const keep = await db
+    .select({ id: pushSubs.id })
+    .from(pushSubs)
+    .where(eq(pushSubs.userId, userId))
+    .orderBy(desc(pushSubs.updatedAt))
+    .limit(MAX_DEVICES)
+    .all();
+  await db
+    .delete(pushSubs)
+    .where(and(eq(pushSubs.userId, userId), notInArray(pushSubs.id, keep.map((k) => k.id))))
+    .run();
+}
+
 /**
- * Web Push subscriptions. Sending happens in the lid-live worker (cron + live room), which also holds the
- * VAPID private key; the app only asks it for the public key.
+ * Push subscriptions: Web Push for the PWA, FCM tokens for the native app. Sending happens in the lid-live
+ * worker (cron + live room), which also holds the VAPID private key and the FCM service account; the app
+ * only asks it for the public key.
  */
 export const pushRoutes = new Hono<AppEnv>()
   .get('/push/key', async (c) => {
@@ -24,13 +52,13 @@ export const pushRoutes = new Hono<AppEnv>()
     return c.json(await res.json<{ key: string }>());
   })
 
-  /** Creates or updates this device's subscription (also moves it to this account after an account switch). */
   .put('/push', auth, validate('json', pushBody), async (c) => {
     const { db, user } = c.var;
     const s = c.req.valid('json');
-    const now = Date.now();
-    const fields = {
+    await upsertDevice(db, user.id, s.endpoint, {
       userId: user.id,
+      kind: 'web',
+      platform: null,
       p256dh: s.keys.p256dh,
       auth: s.keys.auth,
       tz: s.tz,
@@ -38,35 +66,44 @@ export const pushRoutes = new Hono<AppEnv>()
       remindAt: s.remindAt,
       streakAlerts: s.streakAlerts,
       liveAlerts: s.liveAlerts,
-      updatedAt: now,
-    };
-    await db
-      .insert(pushSubs)
-      .values({ id: crypto.randomUUID(), endpoint: s.endpoint, createdAt: now, ...fields })
-      .onConflictDoUpdate({ target: pushSubs.endpoint, set: fields })
-      .run();
-    // Keep only the most recently updated devices.
-    const keep = await db
-      .select({ id: pushSubs.id })
-      .from(pushSubs)
-      .where(eq(pushSubs.userId, user.id))
-      .orderBy(desc(pushSubs.updatedAt))
-      .limit(MAX_DEVICES)
-      .all();
-    await db
-      .delete(pushSubs)
-      .where(and(eq(pushSubs.userId, user.id), notInArray(pushSubs.id, keep.map((k) => k.id))))
-      .run();
+    });
+    return c.json({ ok: true });
+  })
+
+  /** The native app registers its FCM token (on every start and whenever FCM rotates it). */
+  .put('/push/native', auth, validate('json', nativePushBody), async (c) => {
+    const { db, user } = c.var;
+    const s = c.req.valid('json');
+    await upsertDevice(db, user.id, s.token, {
+      userId: user.id,
+      kind: 'fcm',
+      platform: s.platform,
+      p256dh: '',
+      auth: '',
+      tz: s.tz,
+      lang: s.lang,
+      remindAt: s.remindAt,
+      streakAlerts: s.streakAlerts,
+      liveAlerts: s.liveAlerts,
+    });
     return c.json({ ok: true });
   })
 
   /** Sends a test notification to this device (lets users check that notifications really arrive). */
-  .post('/push/test', auth, rateLimit('push-test', 5, 3600), validate('json', z.object({ endpoint: pushEndpoint })), async (c) => {
+  .post('/push/test', auth, rateLimit('push-test', 5, 3600), validate('json', pushDevice), async (c) => {
     const { db, user } = c.var;
+    const body = c.req.valid('json');
     const sub = await db
       .select({ id: pushSubs.id, lang: pushSubs.lang })
       .from(pushSubs)
-      .where(and(eq(pushSubs.userId, user.id), eq(pushSubs.endpoint, c.req.valid('json').endpoint)))
+      .where(
+        and(
+          eq(pushSubs.userId, user.id),
+          'token' in body
+            ? and(eq(pushSubs.kind, 'fcm'), eq(pushSubs.endpoint, body.token))
+            : and(eq(pushSubs.kind, 'web'), eq(pushSubs.endpoint, body.endpoint)),
+        ),
+      )
       .get();
     if (!sub) return c.json({ error: 'not subscribed' }, 404);
     const room = c.env.LIVE.get(c.env.LIVE.idFromName('global'));
@@ -81,7 +118,17 @@ export const pushRoutes = new Hono<AppEnv>()
     const { db, user } = c.var;
     await db
       .delete(pushSubs)
-      .where(and(eq(pushSubs.userId, user.id), eq(pushSubs.endpoint, c.req.valid('json').endpoint)))
+      .where(and(eq(pushSubs.userId, user.id), eq(pushSubs.kind, 'web'), eq(pushSubs.endpoint, c.req.valid('json').endpoint)))
+      .run();
+    return c.json({ ok: true });
+  })
+
+  /** Called on sign-out or when the user turns notifications off in the app. */
+  .delete('/push/native', auth, validate('json', z.object({ token: fcmToken })), async (c) => {
+    const { db, user } = c.var;
+    await db
+      .delete(pushSubs)
+      .where(and(eq(pushSubs.userId, user.id), eq(pushSubs.kind, 'fcm'), eq(pushSubs.endpoint, c.req.valid('json').token)))
       .run();
     return c.json({ ok: true });
   });

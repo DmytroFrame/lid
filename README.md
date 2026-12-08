@@ -58,7 +58,21 @@ npm run deploy         # live worker → remote migrations → web → admin
      | npx wrangler secret put VAPID_PRIVATE_JWK --name lid-live                    # push notifications
    ```
    Keep the VAPID key: replacing it invalidates every existing push subscription.
-3. `npm run deploy`.
+3. Optional, for the native app (Android and iOS, both through Firebase Cloud Messaging HTTP v1):
+   1. Create a project in the [Firebase console](https://console.firebase.google.com/) and add an Android app and
+      an iOS app with the native app's package name / bundle id (their `google-services.json` /
+      `GoogleService-Info.plist` belong to the mobile app, not to this repo).
+   2. iOS: in the Apple Developer account create an APNs authentication key (`.p8`), then upload it under Project
+      settings → Cloud Messaging → Apple app configuration, with its Key ID and your Team ID.
+   3. Project settings → Service accounts → Generate new private key downloads a JSON file (`project_id`,
+      `client_email`, `private_key`, …). Store it as a secret of the live worker and delete the download:
+      ```sh
+      npx wrangler secret put FCM_SERVICE_ACCOUNT --name lid-live < path/to/service-account.json
+      ```
+   Without it the app keeps working: native devices still register, but they are skipped when sending (counted as
+   failed in the admin log). The worker only ever calls `oauth2.googleapis.com` and `fcm.googleapis.com` for
+   native delivery. Never commit the JSON file.
+4. `npm run deploy`.
 Optional: `node scripts/prewarm.mjs https://lid-dframe.pages.dev --hints` pre-generates all AI translations/hints.
 
 Every build is stamped with the package version, commit and build time (shown in Profile → About and in the admin
@@ -81,7 +95,9 @@ sidebar, in the viewer's local time).
   min). Admins can broadcast a message. Delivery runs in the Durable Object's alarm in slices of 40, which keeps
   each invocation under the free plan's 50-subrequest limit; subscriptions the push service reports gone are
   deleted. Only known push-service hosts are accepted as endpoints. On iPhone, Web Push works only for the app
-  added to the Home Screen (iOS 16.4+); the app explains this.
+  added to the Home Screen (iOS 16.4+); the app explains this. The native app registers its FCM token instead
+  (`PUT /api/push/native`), and the same jobs reach it through FCM HTTP v1 (`apps/live/src/fcm.ts`: service-account
+  JWT → OAuth token, cached in the Durable Object until shortly before it expires).
 - **AI** (word/question translations, memory hints) is generated once per key, cached in D1 and on the device,
   limited per IP and globally per day.
 - **Updates**: the app checks for a new version every 5 minutes and when reopened, offers "Update", and applies it

@@ -2,7 +2,8 @@ import { DurableObject } from 'cloudflare:workers';
 import solutions from '@lid/api/data/solutions.json';
 import type { LiveCommand, LiveMessage, LivePerson, LivePhase, LiveState } from '@lid/shared/live';
 import { pushText } from '@lid/shared/push';
-import { deliver, PUSH_SLICE, scheduledJobs, type PushEnv, type PushJob } from './push';
+import type { AccessToken } from './fcm';
+import { deliver, pushConfigured, scheduledJobs, sliceSize, type PushEnv, type PushJob, type TokenCache } from './push';
 import { vapidPublicKey } from './webpush';
 
 type Env = PushEnv & { LIVE: DurableObjectNamespace<LiveRoom> };
@@ -45,6 +46,16 @@ async function sha256(text: string) {
 export class LiveRoom extends DurableObject<Env> {
   private room: Room | null = null;
   private broadcastTimer: ReturnType<typeof setTimeout> | null = null;
+  private accessToken: AccessToken | null | undefined;
+
+  /** FCM access token: fetching one costs a subrequest, so it is kept (memory, then storage) until near expiry. */
+  private fcmToken: TokenCache = {
+    get: async () => (this.accessToken ??= (await this.ctx.storage.get<AccessToken>('fcmToken')) ?? null),
+    put: async (t) => {
+      this.accessToken = t;
+      await (t ? this.ctx.storage.put('fcmToken', t) : this.ctx.storage.delete('fcmToken'));
+    },
+  };
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -79,7 +90,7 @@ export class LiveRoom extends DurableObject<Env> {
       return Response.json({ key: vapidPublicKey(this.env.VAPID_PRIVATE_JWK) });
     }
     if (url.pathname === '/admin/push' && request.method === 'POST') {
-      if (!this.env.VAPID_PRIVATE_JWK) return Response.json({ error: 'push not configured' }, { status: 503 });
+      if (!pushConfigured(this.env)) return Response.json({ error: 'push not configured' }, { status: 503 });
       const { ids, payload, logId } = await request.json<Pick<PushJob, 'ids' | 'payload' | 'logId'>>();
       await this.enqueue([{ ids, payload, logId, ttl: 24 * 3600, urgency: 'normal' }]);
       return Response.json({ ok: true });
@@ -191,7 +202,7 @@ export class LiveRoom extends DurableObject<Env> {
 
   /** Pushes "live test started" to subscribed students who are not in the app right now. */
   private async alertClass(teacher: LivePerson) {
-    if (!this.env.VAPID_PRIVATE_JWK) return;
+    if (!pushConfigured(this.env)) return;
     const key = `liveAlert:${teacher.id}`;
     if (Date.now() - ((await this.ctx.storage.get<number>(key)) ?? 0) < LIVE_ALERT_COOLDOWN_MS) return;
     await this.ctx.storage.put(key, Date.now());
@@ -227,10 +238,10 @@ export class LiveRoom extends DurableObject<Env> {
     const queue = (await this.ctx.storage.get<PushJob[]>('pushq')) ?? [];
     const job = queue[0];
     if (!job) return;
-    const slice = job.ids.splice(0, PUSH_SLICE);
+    const slice = job.ids.splice(0, sliceSize(this.env, await this.fcmToken.get()));
     if (!job.ids.length) queue.shift();
     await this.ctx.storage.put('pushq', queue);
-    const { sent, failed } = await deliver(this.env, slice, job);
+    const { sent, failed } = await deliver(this.env, slice, job, this.fcmToken);
     if (job.logId) {
       await this.env.DB.prepare('UPDATE push_log SET sent = sent + ?, failed = failed + ? WHERE id = ?').bind(sent, failed, job.logId).run();
     }
@@ -307,7 +318,7 @@ export default {
   fetch: () => new Response('not found', { status: 404 }),
   /** Every 15 minutes: daily reminders and streak alerts that are due in each device's local time. */
   async scheduled(_event, env, ctx) {
-    if (!env.VAPID_PRIVATE_JWK) return;
+    if (!pushConfigured(env)) return;
     const jobs = await scheduledJobs(env);
     if (!jobs.length) return;
     const room = env.LIVE.get(env.LIVE.idFromName('global'));

@@ -124,13 +124,27 @@ export const vocabBody = z.object({
 const b64url = (min: number, max: number) => z.string().min(min).max(max).regex(/^[A-Za-z0-9_-]+=*$/);
 export const pushEndpoint = z.string().max(1000).refine(isPushEndpoint);
 
-/** A browser PushSubscription plus this device's notification settings. */
-export const pushBody = z.object({
-  endpoint: pushEndpoint,
-  keys: z.object({ p256dh: b64url(80, 100), auth: b64url(16, 32) }),
+/** Notification settings of one device (same for browsers and the native app). */
+const pushSettings = {
   tz: z.string().max(64).refine(isTimeZone),
   lang: z.enum(UI_LANGS),
   remindAt: z.number().int().min(0).max(24 * 60 - 1).nullable(),
   streakAlerts: z.boolean(),
   liveAlerts: z.boolean(),
+};
+
+/** A browser PushSubscription plus this device's notification settings. */
+export const pushBody = z.object({
+  endpoint: pushEndpoint,
+  keys: z.object({ p256dh: b64url(80, 100), auth: b64url(16, 32) }),
+  ...pushSettings,
 });
+
+/** FCM registration token of the native app (Android directly, iOS through APNs). */
+export const fcmToken = z.string().min(100).max(4096).regex(/^[A-Za-z0-9:_-]+$/);
+
+/** The native app's FCM token plus this device's notification settings. */
+export const nativePushBody = z.object({ token: fcmToken, platform: z.enum(['android', 'ios']), ...pushSettings });
+
+/** One of the caller's devices: a browser endpoint or a native token. */
+export const pushDevice = z.union([z.object({ endpoint: pushEndpoint }), z.object({ token: fcmToken })]);

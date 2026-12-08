@@ -1,47 +1,121 @@
 import { duePush, localClock, pushText, type PushPayload } from '@lid/shared/push';
+import { buildFcmRequest, classifyFcmResponse, fcmMessage, fetchAccessToken, isFresh, parseServiceAccount, type AccessToken } from './fcm';
 import { buildPushRequest } from './webpush';
 
-export type PushEnv = { DB: D1Database; VAPID_PRIVATE_JWK?: string; APP_URL?: string };
+export type PushEnv = { DB: D1Database; VAPID_PRIVATE_JWK?: string; FCM_SERVICE_ACCOUNT?: string; APP_URL?: string };
+
+/** Either channel configured: without any, nothing is queued at all. */
+export const pushConfigured = (env: PushEnv) => !!(env.VAPID_PRIVATE_JWK || env.FCM_SERVICE_ACCOUNT);
 
 /** A batch of devices that get the same message. Big jobs are delivered in slices (see LiveRoom.alarm). */
 export type PushJob = { ids: string[]; payload: PushPayload; ttl: number; urgency: 'normal' | 'high'; logId?: string };
 
 /**
- * Devices handled per invocation. The Workers Free plan allows 50 outgoing requests per invocation, so a
- * slice stays below that and the next slice runs in a fresh alarm invocation.
+ * Outgoing requests per invocation. The Workers Free plan allows 50 per invocation, so a slice stays below
+ * that and the next slice runs in a fresh alarm invocation. Fetching a new FCM access token costs one of them
+ * (see sliceSize).
  */
 export const PUSH_SLICE = 40;
 
-type SubRow = { id: string; endpoint: string; p256dh: string; auth: string };
+/** Devices to take for the next slice: one fewer when the FCM access token must be fetched first. */
+export function sliceSize(env: PushEnv, cached: AccessToken | null | undefined, now = Date.now()): number {
+  const sa = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+  return sa && !isFresh(cached, sa, now) ? PUSH_SLICE - 1 : PUSH_SLICE;
+}
 
-/** Sends one slice. Subscriptions the push service reports as gone (404/410) are deleted. */
-export async function deliver(env: PushEnv, ids: string[], job: PushJob): Promise<{ sent: number; failed: number }> {
-  if (!env.VAPID_PRIVATE_JWK || !ids.length) return { sent: 0, failed: ids.length };
-  const { results } = await env.DB.prepare(`SELECT id, endpoint, p256dh, auth FROM push_subs WHERE id IN (${ids.map(() => '?').join(',')})`)
+/** Where the FCM access token lives between slices (the Durable Object's memory and storage). */
+export type TokenCache = { get(): Promise<AccessToken | null | undefined>; put(t: AccessToken | null): Promise<void> };
+
+type SubRow = { id: string; kind: 'web' | 'fcm'; endpoint: string; p256dh: string; auth: string };
+
+/** Missing credentials are reported once per isolate, not once per device. */
+const warned = new Set<string>();
+const warnOnce = (what: string) => {
+  if (warned.has(what)) return;
+  warned.add(what);
+  console.warn(`push: ${what} not configured, skipping those devices`);
+};
+
+/**
+ * Sends one slice, routing each device to Web Push or FCM. Subscriptions the push service reports as gone
+ * (web 404/410, FCM unregistered or invalid token) are deleted. Devices whose channel has no credentials
+ * count as failed.
+ */
+export async function deliver(env: PushEnv, ids: string[], job: PushJob, cache?: TokenCache): Promise<{ sent: number; failed: number }> {
+  if (!ids.length) return { sent: 0, failed: 0 };
+  const { results } = await env.DB.prepare(
+    `SELECT id, kind, endpoint, p256dh, auth FROM push_subs WHERE id IN (${ids.map(() => '?').join(',')})`,
+  )
     .bind(...ids)
     .all<SubRow>();
+  const web = results.filter((s) => s.kind !== 'fcm');
+  const native = results.filter((s) => s.kind === 'fcm');
+  if (web.length && !env.VAPID_PRIVATE_JWK) warnOnce('VAPID_PRIVATE_JWK');
   const gone: string[] = [];
-  const outcomes = await Promise.allSettled(
-    results.map(async (s) => {
-      const { endpoint, init } = await buildPushRequest({
-        privateJwk: env.VAPID_PRIVATE_JWK!,
-        subscription: s,
-        payload: job.payload,
-        // Push services want a contact; the app URL avoids publishing anyone's e-mail address.
-        contact: env.APP_URL ?? 'https://lid-dframe.pages.dev',
-        ttl: job.ttl,
-        urgency: job.urgency,
-        topic: job.payload.tag.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32),
-      });
-      const res = await fetch(endpoint, init);
-      if (res.status === 404 || res.status === 410) gone.push(s.id);
-      if (!res.ok) throw new Error(`push service answered ${res.status}`);
-    }),
-  );
+  const outcomes = (
+    await Promise.all([
+      Promise.allSettled(env.VAPID_PRIVATE_JWK ? web.map((s) => sendWeb(env, s, job, gone)) : []),
+      native.length ? sendNative(env, native, job, gone, cache) : [],
+    ])
+  ).flat();
   for (const o of outcomes) if (o.status === 'rejected') console.warn('push failed:', String(o.reason));
   if (gone.length) await env.DB.prepare(`DELETE FROM push_subs WHERE id IN (${gone.map(() => '?').join(',')})`).bind(...gone).run();
   const sent = outcomes.filter((o) => o.status === 'fulfilled').length;
   return { sent, failed: ids.length - sent };
+}
+
+async function sendWeb(env: PushEnv, s: SubRow, job: PushJob, gone: string[]) {
+  const { endpoint, init } = await buildPushRequest({
+    privateJwk: env.VAPID_PRIVATE_JWK!,
+    subscription: s,
+    payload: job.payload,
+    // Push services want a contact; the app URL avoids publishing anyone's e-mail address.
+    contact: env.APP_URL ?? 'https://lid-dframe.pages.dev',
+    ttl: job.ttl,
+    urgency: job.urgency,
+    topic: job.payload.tag.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32),
+  });
+  const res = await fetch(endpoint, init);
+  if (res.status === 404 || res.status === 410) gone.push(s.id);
+  if (!res.ok) throw new Error(`push service answered ${res.status}`);
+}
+
+/** One outcome per device; with no usable service account or access token there are none (all count as failed). */
+async function sendNative(
+  env: PushEnv,
+  subs: SubRow[],
+  job: PushJob,
+  gone: string[],
+  cache?: TokenCache,
+): Promise<PromiseSettledResult<void>[]> {
+  const sa = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+  if (!sa) {
+    warnOnce(env.FCM_SERVICE_ACCOUNT ? 'FCM_SERVICE_ACCOUNT (invalid JSON)' : 'FCM_SERVICE_ACCOUNT');
+    return [];
+  }
+  let access = await cache?.get();
+  if (!isFresh(access, sa)) {
+    try {
+      access = await fetchAccessToken(sa);
+      await cache?.put(access);
+    } catch (e) {
+      console.warn('push: FCM access token failed:', String(e));
+      return [];
+    }
+  }
+  const { token } = access!;
+  return Promise.allSettled(
+    subs.map(async (s) => {
+      const { url, init } = buildFcmRequest(sa.project_id, token, fcmMessage(s.endpoint, job.payload, job));
+      const res = await fetch(url, init);
+      if (res.ok) return;
+      const verdict = classifyFcmResponse(res.status, await res.json().catch(() => null));
+      if (verdict === 'gone') gone.push(s.id);
+      // A rejected access token (revoked key): fetch a new one for the next slice.
+      if (verdict === 'auth') await cache?.put(null);
+      throw new Error(`FCM answered ${res.status}`);
+    }),
+  );
 }
 
 type DueRow = {
