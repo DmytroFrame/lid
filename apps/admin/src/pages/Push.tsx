@@ -4,7 +4,7 @@ import { fmt, locale, useT } from '../i18n';
 import { useData } from '../useData';
 
 type PushData = {
-  stats: { devices: number; users: number; daily: number; streak: number; live: number };
+  stats: { devices: number; users: number; daily: number; streak: number; live: number; web: number; android: number; ios: number };
   log: {
     id: string;
     ts: number;
@@ -60,7 +60,7 @@ export function Push() {
       <h1>{t.pushTitle}</h1>
       <p className="muted">{t.pushHint}</p>
       <div className="tiles">
-        <Tile label={t.devices} value={s.devices} sub={fmt(t.devicesSub, { n: s.users })} />
+        <Tile label={t.devices} value={s.devices} sub={`${fmt(t.devicesSub, { n: s.users })} · Web ${s.web} · Android ${s.android} · iOS ${s.ios}`} />
         <Tile label={t.dailyOn} value={s.daily} />
         <Tile label={t.streakOn} value={s.streak} />
         <Tile label={t.liveOn} value={s.live} />

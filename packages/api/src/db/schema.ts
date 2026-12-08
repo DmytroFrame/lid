@@ -144,12 +144,19 @@ export const rateLimits = sqliteTable('rate_limits', {
   expiresAt: integer('expires_at').notNull(),
 });
 
-/** Web Push subscriptions: one row per device (browser endpoint), with that device's reminder settings. */
+/**
+ * Push subscriptions: one row per device, with that device's reminder settings. Web Push rows hold the
+ * browser endpoint and its keys; native app rows (kind 'fcm') hold the FCM registration token in `endpoint`
+ * and empty keys. Tokens never look like https URLs, so one unique column covers both.
+ */
 export const pushSubs = sqliteTable(
   'push_subs',
   {
     id: text().primaryKey(),
     userId: text('user_id').notNull(),
+    kind: text({ enum: ['web', 'fcm'] }).notNull().default('web'),
+    /** Native apps only: android | ios (both delivered through FCM). */
+    platform: text({ enum: ['android', 'ios'] }),
     endpoint: text().notNull().unique(),
     p256dh: text().notNull(),
     auth: text().notNull(),

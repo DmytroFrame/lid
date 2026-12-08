@@ -70,6 +70,21 @@ const subscribe = (user) =>
   });
 check('offline student subscribes to live alerts', (await subscribe(offline)).status === 200);
 check('online student subscribes too', (await subscribe(s1)).status === 200);
+// The native app of the offline student. Without FCM_SERVICE_ACCOUNT locally, delivery is skipped (counted as failed).
+const nativeSub = await json(`${APP}/api/push/native`, {
+  method: 'PUT',
+  headers: { authorization: `Bearer ${offline.token}` },
+  body: JSON.stringify({
+    token: `${randomBytes(16).toString('base64url')}:APA91b${randomBytes(110).toString('base64url')}`,
+    platform: 'android',
+    tz: 'Europe/Berlin',
+    lang: 'de',
+    remindAt: null,
+    streakAlerts: false,
+    liveAlerts: true,
+  }),
+});
+check('offline student registers the native app too', nativeSub.status === 200, JSON.stringify(nativeSub));
 
 const login = await json(`${ADMIN}/api/login`, { method: 'POST', body: JSON.stringify({ password: PASSWORD }) });
 check('admin login', login.status === 200 && login.body.token, JSON.stringify(login));
@@ -132,13 +147,14 @@ async function attempted(match) {
   }
 }
 const liveAlert = await attempted((l) => l.kind === 'live');
-check('live alert sent to the offline subscriber only', liveAlert?.queued === 1, JSON.stringify(liveAlert));
+check('live alert sent to the offline subscriber only (browser + native app)', liveAlert?.queued === 2, JSON.stringify(liveAlert));
 const stats = (await json(`${ADMIN}/api/push`, { headers: auth })).body.stats;
-// FCM answers 404/410 for the made-up endpoint, and the worker drops such subscriptions.
-check('subscription rejected by the push service is removed', stats.devices === 1 && stats.live === 1, JSON.stringify(stats));
+// FCM answers 404/410 for the made-up endpoint, and the worker drops such subscriptions. The native device is
+// kept: without credentials it was never sent to.
+check('subscription rejected by the push service is removed', stats.devices === 2 && stats.web === 1 && stats.android === 1 && stats.ios === 0, JSON.stringify(stats));
 check('broadcast validation', (await json(`${ADMIN}/api/push/broadcast`, { method: 'POST', headers: auth, body: JSON.stringify({ title: '', body: 'x', audience: 'all' }) })).status === 400);
 const bc = await json(`${ADMIN}/api/push/broadcast`, { method: 'POST', headers: auth, body: JSON.stringify({ title: 'Morgen Test', body: 'Bitte pünktlich sein', audience: [offline.id, s1.id] }) });
-check('broadcast queued for subscribed devices', bc.status === 200 && bc.body.queued === 1, JSON.stringify(bc));
+check('broadcast queued for subscribed devices (web and native)', bc.status === 200 && bc.body.queued === 2, JSON.stringify(bc));
 check('broadcast delivery attempted', !!(await attempted((l) => l.kind === 'broadcast' && l.title === 'Morgen Test')));
 check('admin delete subscribed user', (await json(`${ADMIN}/api/users/${offline.id}`, { method: 'DELETE', headers: auth })).status === 200);
 
