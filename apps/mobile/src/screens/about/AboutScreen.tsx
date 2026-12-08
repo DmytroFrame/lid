@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useT } from '@lid/core/i18n';
+import { useStore } from '@lid/core/store';
 import { font, radii, space } from '@lid/tokens/theme';
 import { useTheme } from '../../theme';
 import { Card, Screen, Txt } from '../../ui';
@@ -15,6 +16,7 @@ export function AboutScreen() {
   const th = useTheme();
   const dir = useDir();
   const navigation = useNavigation();
+  const uiLang = useStore((s) => s.settings.uiLang);
   return (
     <Screen edges={['top', 'bottom']}>
       <View style={[styles.header, dir.row]}>
@@ -43,7 +45,7 @@ export function AboutScreen() {
         {t.aboutText}
       </Txt>
       <Txt variant="small" style={dir.text}>
-        {t.version} {versionLabel()}
+        {t.version} {versionLabel(uiLang, t.builtAt)}
       </Txt>
 
       <Txt variant="h3" style={dir.text} accessibilityRole="header">

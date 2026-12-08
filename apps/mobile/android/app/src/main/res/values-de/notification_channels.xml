@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android notification channel names (MainApplication.kt), shown in the system notification settings. -->
+<resources>
+    <string name="channel_reminders">Erinnerungen</string>
+    <string name="channel_live">Live-Tests</string>
+</resources>

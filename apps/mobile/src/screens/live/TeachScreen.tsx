@@ -10,7 +10,7 @@ import { useStore } from '@lid/core/store';
 import { font, layout, radii, space } from '@lid/tokens/theme';
 import { useTheme } from '../../theme';
 import { Button, Loader } from '../../ui';
-import { QuestionBadge, QuestionImage } from './QuestionParts';
+import { QuestionBadge, QuestionImage } from '../question';
 import { VoteBars } from './VoteBars';
 
 const ask = (qid: string) => liveSend({ t: 'ask', qid });

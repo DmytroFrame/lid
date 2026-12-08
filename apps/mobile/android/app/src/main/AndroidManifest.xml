@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: asked for only when the user turns notifications on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
       android:name=".MainApplication"
@@ -23,6 +25,33 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+        <!-- Deep links (src/linking.ts): lid://<path> -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="lid" />
+        </intent-filter>
+        <!-- App Links: verified against https://lid-dframe.pages.dev/.well-known/assetlinks.json -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="lid-dframe.pages.dev" />
+            <!-- Only the app's screens, not every page of the site. -->
+            <data android:path="/" />
+            <data android:pathPrefix="/catalog" />
+            <data android:pathPrefix="/vocab" />
+            <data android:pathPrefix="/leaderboard" />
+            <data android:pathPrefix="/profile" />
+            <data android:pathPrefix="/learn" />
+            <data android:pathPrefix="/teach" />
+            <data android:pathPrefix="/about" />
+        </intent-filter>
       </activity>
+      <!-- Status-bar icon of push notifications (the launcher icon would render as a white square). -->
+      <meta-data
+        android:name="com.google.firebase.messaging.default_notification_icon"
+        android:resource="@drawable/ic_notification" />
     </application>
 </manifest>
