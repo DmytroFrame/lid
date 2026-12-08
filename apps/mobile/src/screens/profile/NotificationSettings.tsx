@@ -4,7 +4,7 @@ import { DEFAULT_REMIND_AT } from '@lid/shared/push';
 import { useT } from '@lid/core/i18n';
 import { updateSettings, useStore, type PushPrefs } from '@lid/core/store';
 import { space } from '@lid/tokens/theme';
-import { disablePush, enablePush, PUSH_AVAILABLE, sendTestPush, usePushSubscribed } from '../../lib/push';
+import { disablePush, enablePush, pushAvailable, pushBlocked, sendTestPush, usePushSubscribed } from '../../lib/push';
 import { useTheme } from '../../theme';
 import { Button, Txt } from '../../ui';
 import { LinkButton } from '../onboarding/LinkButton';
@@ -15,10 +15,6 @@ import { SelectRow, SwitchRow, type Option } from './SelectSheet';
 const TIMES = Array.from({ length: 33 }, (_, i) => 6 * 60 + i * 30);
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
-/**
- * Shown while native push isn't wired up (lib/push.ts). TODO: move into @lid/core strings as `pushComingSoon`
- * (the web's pushUnsupported talks about "this browser").
- */
 /** Profile → Notifications: turn push on/off for this device and choose what to receive. */
 export function NotificationSettings() {
   const t = useT();
@@ -29,7 +25,8 @@ export function NotificationSettings() {
   const [note, setNote] = useState('');
   const set = (patch: Partial<PushPrefs>) => updateSettings({ push: { ...prefs, ...patch } });
 
-  if (!PUSH_AVAILABLE) {
+  // Builds without the Firebase config files (lib/push.ts) can't receive notifications yet.
+  if (!pushAvailable()) {
     return (
       <Txt variant="small" style={[styles.note, dir.text]}>
         {t.pushComingSoon}
@@ -47,7 +44,7 @@ export function NotificationSettings() {
             setBusy(true);
             setNote('');
             const ok = await enablePush().catch(() => false);
-            if (!ok) setNote(t.pushFailed);
+            if (!ok) setNote((await pushBlocked()) ? t.pushDenied : t.pushFailed);
             setBusy(false);
           }}
         />

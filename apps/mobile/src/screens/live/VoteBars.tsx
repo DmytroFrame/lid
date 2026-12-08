@@ -7,7 +7,7 @@ import { useStore } from '@lid/core/store';
 import { font, radii, space, type Theme } from '@lid/tokens/theme';
 import { Avatar } from '../../ui';
 import { useTheme } from '../../theme';
-import { TrLine } from './QuestionParts';
+import { TrLine } from '../question';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 

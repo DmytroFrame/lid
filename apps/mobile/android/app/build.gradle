@@ -2,6 +2,12 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+// Firebase push needs google-services.json (not committed, see .gitignore). Without it the app builds and runs,
+// and src/lib/push.ts reports push as unavailable.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -114,4 +120,20 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+}
+
+// Version stamp for About (src/buildInfo.ts): written right before a JS bundle is built, reset afterwards so the
+// committed default stays untouched.
+def buildInfoScript = file("../../scripts/build-info.mjs").absolutePath
+def writeBuildInfo = tasks.register("writeBuildInfo", Exec) {
+    commandLine "node", buildInfoScript,
+        "--version", android.defaultConfig.versionName,
+        "--build", String.valueOf(android.defaultConfig.versionCode)
+}
+def resetBuildInfo = tasks.register("resetBuildInfo", Exec) {
+    commandLine "node", buildInfoScript, "--reset"
+}
+tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
+    dependsOn writeBuildInfo
+    finalizedBy resetBuildInfo
 }
