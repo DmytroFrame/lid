@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AVATAR_COLORS, AVATAR_EMOJIS, NAME_MAX } from '@lid/shared/constants';
-import { randomIdentity } from '@/lib/account';
+import { randomIdentity } from '@lid/core/account';
 import { useT } from '@/i18n';
 import { Avatar } from '@/components/profile/Avatar';
 

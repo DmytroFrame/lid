@@ -4,9 +4,9 @@ import { Avatar } from '@/components/profile/Avatar';
 import { QuestionImage, TrLine } from '@/components/question/QuestionParts';
 import { TranslatableText } from '@/components/question/WordTranslate';
 import { haptic } from '@/lib/haptics';
-import { liveSend, useLive } from '@/lib/live';
-import { answerOrder, useQuestions } from '@/lib/questions';
-import { useStore } from '@/lib/store';
+import { liveSend, useLive } from '@lid/core/live';
+import { answerOrder, useQuestions } from '@lid/core/questions';
+import { useStore } from '@lid/core/store';
 import { useT } from '@/i18n';
 import { VoteBars } from './VoteBars';
 

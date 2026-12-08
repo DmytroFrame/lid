@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { DAILY_GOAL, STATES } from '@lid/shared/constants';
 import { Avatar } from '@/components/profile/Avatar';
-import { isMastered } from '@/features/practice/learn';
-import { poolFor, useQuestions } from '@/lib/questions';
-import { activeCards, activeProfile, activeProgress, useStore } from '@/lib/store';
-import { accuracy, displayStats, refreshStats } from '@/lib/sync';
+import { isMastered } from '@lid/core/learn';
+import { poolFor, useQuestions } from '@lid/core/questions';
+import { activeCards, activeProfile, activeProgress, useStore } from '@lid/core/store';
+import { accuracy, displayStats, refreshStats } from '@lid/core/sync';
 import { useT } from '@/i18n';
 import { PushPrompt } from '@/features/notifications/NotificationSettings';
 

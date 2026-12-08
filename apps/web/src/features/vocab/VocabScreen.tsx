@@ -2,8 +2,8 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { RTL_LANGS } from '@lid/shared/constants';
 import { GermanWord } from '@/components/vocab/GermanWord';
-import { activeVocab, useStore } from '@/lib/store';
-import { GENDER_COLORS, genderOf, removeWord, splitArticle, type Gender, type VocabWord } from '@/lib/vocab';
+import { activeVocab, useStore } from '@lid/core/store';
+import { GENDER_COLORS, genderOf, removeWord, splitArticle, type Gender, type VocabWord } from '@lid/core/vocab';
 import { useProgressive } from '@/lib/useProgressive';
 import { useT } from '@/i18n';
 

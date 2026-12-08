@@ -1,8 +1,8 @@
 import type { LivePerson } from '@lid/shared/live';
 import { Avatar } from '@/components/profile/Avatar';
 import { TrLine } from '@/components/question/QuestionParts';
-import { answerOrder, type Question } from '@/lib/questions';
-import { useStore } from '@/lib/store';
+import { answerOrder, type Question } from '@lid/core/questions';
+import { useStore } from '@lid/core/store';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 

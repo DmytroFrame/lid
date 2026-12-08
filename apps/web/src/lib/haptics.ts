@@ -1,4 +1,4 @@
-import { getState } from '@/lib/store';
+import { getState } from '@lid/core/store';
 
 export type Haptic = 'tap' | 'success' | 'error' | 'celebrate';
 

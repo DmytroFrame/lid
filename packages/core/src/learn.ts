@@ -1,5 +1,5 @@
-import type { QProgress } from '@/lib/store';
-import type { Question } from '@/lib/questions';
+import type { QProgress } from './store';
+import type { Question } from './questions';
 
 const HOUR = 3600_000;
 /** How long to wait before showing a question again, by Leitner box. */

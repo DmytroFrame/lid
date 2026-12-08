@@ -1,9 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
-import { loadQuestions } from '@/lib/questions';
-import { startLive } from '@/lib/live';
-import { pullProgress, scheduleFlush } from '@/lib/sync';
+import { initCore } from '@lid/core/init';
+import { webPlatform } from '@/lib/platform';
 import '@/lib/pwa';
 import '@/styles/global.css';
 
@@ -13,10 +12,7 @@ const LITE =
   (device.deviceMemory ?? 8) <= 2 || (navigator.hardwareConcurrency ?? 8) <= 2 || device.connection?.saveData === true;
 if (LITE) document.documentElement.classList.add('lite');
 
-loadQuestions();
-scheduleFlush(500);
-pullProgress();
-startLive();
+initCore(webPlatform);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

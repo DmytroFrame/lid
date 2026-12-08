@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { LiveCommand, LiveMessage, LiveState } from '@lid/shared/live';
-import { activeProfile, getState, subscribeStore } from '@/lib/store';
+import { platform } from './platform';
+import { activeProfile, getState, subscribeStore } from './store';
 
 type Snapshot = { state: LiveState | null; connected: boolean; error: string | null };
 
@@ -10,8 +11,8 @@ let ws: WebSocket | null = null;
 let profileId: string | null = null;
 /** The role is fixed when the socket authenticates, so a promotion to teacher needs a fresh connection. */
 let role: string | undefined;
-let retryTimer: number | undefined;
-let pingTimer: number | undefined;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let pingTimer: ReturnType<typeof setInterval> | undefined;
 let backoff = 1000;
 
 function set(patch: Partial<Snapshot>) {
@@ -25,15 +26,16 @@ function set(patch: Partial<Snapshot>) {
  */
 function connect() {
   const profile = activeProfile(getState());
-  if (ws || !profile || document.visibilityState !== 'visible' || !navigator.onLine) return;
+  const p = platform();
+  if (ws || !profile || !p.isForeground() || !p.isOnline()) return;
   profileId = profile.id;
-  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live`);
+  const socket = new WebSocket(p.liveUrl);
   ws = socket;
   socket.onopen = () => {
     backoff = 1000;
     socket.send(JSON.stringify({ t: 'hello', token: `${profile.id}.${profile.secret}` } satisfies LiveCommand));
     clearInterval(pingTimer);
-    pingTimer = window.setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), 30_000);
+    pingTimer = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), 30_000);
   };
   socket.onmessage = (e) => {
     if (e.data === 'pong') return;
@@ -47,7 +49,7 @@ function connect() {
     set({ connected: false, state: null });
     if (e.code === 4001) return; // bad credentials: don't hammer the server
     clearTimeout(retryTimer);
-    retryTimer = window.setTimeout(connect, backoff);
+    retryTimer = setTimeout(connect, backoff);
     backoff = Math.min(backoff * 2, 20_000);
   };
 }
@@ -62,8 +64,9 @@ function disconnect() {
 
 export function startLive() {
   connect();
-  document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? connect() : disconnect()));
-  window.addEventListener('online', connect);
+  const p = platform();
+  p.onForegroundChange((fg) => (fg ? connect() : disconnect()));
+  p.onOnline(connect);
   subscribeStore(() => {
     const s = getState();
     const nextRole = s.activeId ? s.stats[s.activeId]?.role : undefined;

@@ -1,11 +1,11 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api } from '@/lib/api';
-import { cachedFetch, persistentCache } from '@/lib/cache';
+import { api } from '@lid/core/api';
+import { cachedFetch, persistentCache } from '@lid/core/cache';
 import { GermanWord } from '@/components/vocab/GermanWord';
-import { addWord, removeWord, vocabId, type Gender, type VocabWord } from '@/lib/vocab';
-import { activeVocab, useStore } from '@/lib/store';
+import { addWord, removeWord, vocabId, type Gender, type VocabWord } from '@lid/core/vocab';
+import { activeVocab, useStore } from '@lid/core/store';
 import { haptic } from '@/lib/haptics';
-import { noteTranslation } from '@/lib/trUsage';
+import { noteTranslation } from '@lid/core/trUsage';
 import { useT } from '@/i18n';
 import { isRtl } from '@/i18n';
 

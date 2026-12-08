@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { LANG_NAMES, sortLangs, STATES, TR_LANGS, UI_LANGS, type Lang, type UiLang } from '@lid/shared/constants';
 import { Avatar } from '@/components/profile/Avatar';
 import { IdentityEditor, type Identity } from '@/components/profile/IdentityEditor';
-import { deleteAccount, recoveryCode, removeProfile } from '@/lib/account';
-import { api } from '@/lib/api';
-import { activeExams, activeProfile, setState, updateSettings, useStore, type Numbering } from '@/lib/store';
-import { accuracy, displayStats, flush, pullProgress, refreshStats } from '@/lib/sync';
+import { deleteAccount, recoveryCode, removeProfile } from '@lid/core/account';
+import { api } from '@lid/core/api';
+import { activeExams, activeProfile, setState, updateSettings, useStore, type Numbering } from '@lid/core/store';
+import { accuracy, displayStats, flush, pullProgress, refreshStats } from '@lid/core/sync';
 import { useT } from '@/i18n';
 import { NotificationSettings } from '@/features/notifications/NotificationSettings';
 

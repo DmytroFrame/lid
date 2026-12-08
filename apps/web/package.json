@@ -6,6 +6,7 @@
   "description": "Learner PWA (React + Vite) and its Pages Functions entry.",
   "dependencies": {
     "@lid/shared": "*",
+    "@lid/core": "*",
     "@lid/api": "*"
   },
   "scripts": {

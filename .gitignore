@@ -7,3 +7,4 @@ dev-dist
 .dev.vars
 .DS_Store
 .vscode
+.claude/worktrees/

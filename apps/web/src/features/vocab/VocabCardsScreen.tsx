@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
 import { RTL_LANGS } from '@lid/shared/constants';
 import { GermanWord } from '@/components/vocab/GermanWord';
-import { activeVocab, getState, useStore } from '@/lib/store';
-import { reviewWord, type VocabWord } from '@/lib/vocab';
+import { activeVocab, getState, useStore } from '@lid/core/store';
+import { reviewWord, type VocabWord } from '@lid/core/vocab';
 import { useT } from '@/i18n';
 
 const DECK_SIZE = 20;

@@ -1,6 +1,7 @@
 import type { Lang } from '@lid/shared/constants';
-import type { CardState, ExamResult, PendingAnswer, Profile, QProgress } from '@/lib/store';
-import type { Gender, VocabWord } from '@/lib/vocab';
+import { platform } from './platform';
+import type { CardState, ExamResult, PendingAnswer, Profile, QProgress } from './store';
+import type { Gender, VocabWord } from './vocab';
 
 export class ApiError extends Error {
   constructor(
@@ -16,9 +17,15 @@ async function request<T>(path: string, init: RequestInit = {}, profile?: Profil
   if (init.body) headers.set('Content-Type', 'application/json');
   if (profile) headers.set('Authorization', `Bearer ${profile.id}.${profile.secret}`);
   // Without a timeout a stalled connection would leave the sync loop waiting forever.
-  const res = await fetch(`/api${path}`, { ...init, headers, signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new ApiError(res.status, await res.text());
-  return res.json() as Promise<T>;
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 15_000);
+  try {
+    const res = await fetch(`${platform().apiBase}/api${path}`, { ...init, headers, signal: abort.signal });
+    if (!res.ok) throw new ApiError(res.status, await res.text());
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export type UserStats = {

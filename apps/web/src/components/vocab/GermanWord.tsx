@@ -1,4 +1,4 @@
-import { GENDER_COLORS, genderOf, splitArticle, type Gender } from '@/lib/vocab';
+import { GENDER_COLORS, genderOf, splitArticle, type Gender } from '@lid/core/vocab';
 
 /** A German word coloured by noun gender: der blue, die red, das green, plural grey. */
 export function GermanWord({ word, gender, className = '' }: { word: string; gender?: Gender | null; className?: string }) {

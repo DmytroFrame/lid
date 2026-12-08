@@ -4,9 +4,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Explanation, MemoryHint, QuestionBadge, QuestionImage, TrLine } from '@/components/question/QuestionParts';
 import { TranslatableText } from '@/components/question/WordTranslate';
-import { poolFor, inQuestionTopic, useQuestions, type Question } from '@/lib/questions';
-import { activeCards, getState, useStore, type CardState, type Numbering } from '@/lib/store';
-import { reviewCard } from '@/lib/sync';
+import { poolFor, inQuestionTopic, useQuestions, type Question } from '@lid/core/questions';
+import { activeCards, getState, useStore, type CardState, type Numbering } from '@lid/core/store';
+import { reviewCard } from '@lid/core/sync';
 import { Loader } from '@/components/ui/Loader';
 import { useT } from '@/i18n';
 

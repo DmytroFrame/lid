@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DEFAULT_REMIND_AT } from '@lid/shared/push';
 import { disablePush, enablePush, pushSupport, sendTestPush, usePushSubscribed } from '@/lib/push';
-import { updateSettings, useStore } from '@/lib/store';
+import { updateSettings, useStore } from '@lid/core/store';
 import { useT } from '@/i18n';
 
 /** 06:00 … 22:00 every 30 minutes. */

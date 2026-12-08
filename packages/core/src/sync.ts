@@ -1,7 +1,9 @@
 import { DAILY_GOAL, MAX_BATCH } from '@lid/shared/constants';
 import { addDays, localDay } from '@lid/shared/dates';
-import { api, ApiError, type UserStats } from '@/lib/api';
-import { takeTranslation } from '@/lib/trUsage';
+import { api, ApiError, type UserStats } from './api';
+import { platform } from './platform';
+import { takeTranslation } from './trUsage';
+import { uuid } from './util';
 import {
   activeProfile,
   getState,
@@ -11,7 +13,7 @@ import {
   type Profile,
   type QProgress,
   type State,
-} from '@/lib/store';
+} from './store';
 
 function saveStats(profileId: string, u: UserStats, day: string) {
   setState((s) => ({
@@ -30,7 +32,7 @@ export function recordAnswer(qid: string, choice: number, correct: boolean) {
   const s = getState();
   const profile = activeProfile(s);
   if (!profile) return;
-  const answer: PendingAnswer = { id: crypto.randomUUID(), qid, choice, ok: correct, day: localDay(), ts: Date.now(), tr: takeTranslation(qid) };
+  const answer: PendingAnswer = { id: uuid(), qid, choice, ok: correct, day: localDay(), ts: Date.now(), tr: takeTranslation(qid) };
   setState((s) => {
     const prog = s.progress[profile.id] ?? {};
     const p = prog[qid];
@@ -55,17 +57,17 @@ export function recordAnswer(qid: string, choice: number, correct: boolean) {
   scheduleFlush();
 }
 
-let flushTimer: number | undefined;
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
 let flushing = false;
 
 export function scheduleFlush(delay = 1500) {
   clearTimeout(flushTimer);
-  flushTimer = window.setTimeout(flush, delay);
+  flushTimer = setTimeout(flush, delay);
 }
 
 /** Uploads queued answers, exams and flashcards for every profile on this device. */
 export async function flush() {
-  if (flushing || !navigator.onLine) return;
+  if (flushing || !platform().isOnline()) return;
   flushing = true;
   let retry = false;
   try {
@@ -155,7 +157,7 @@ async function flushVocab(profile: Profile) {
 
 export async function refreshStats() {
   const profile = activeProfile(getState());
-  if (!profile || !navigator.onLine) return;
+  if (!profile || !platform().isOnline()) return;
   try {
     const day = localDay();
     saveStats(profile.id, await api.me(profile, day), day);
@@ -172,15 +174,16 @@ const PULL_EVERY_MS = 6 * 60 * 60 * 1000;
 
 export async function pullProgress({ force = false } = {}) {
   const profile = activeProfile(getState());
-  if (!profile || !navigator.onLine) return;
+  if (!profile || !platform().isOnline()) return;
   // /progress reads the user's whole answer history; this device already has its own answers, so
   // other devices' changes only need merging now and then (restore and profile switch force it).
   const key = `lid-last-pull-${profile.id}`;
-  const last = Number(localStorage.getItem(key) ?? 0);
+  const storage = platform().storage;
+  const last = Number(storage.get(key) ?? 0);
   if (!force && Date.now() - last < PULL_EVERY_MS) return;
   try {
     const remote = await api.progress(profile);
-    localStorage.setItem(key, String(Date.now()));
+    storage.set(key, String(Date.now()));
     setState((s) => {
       const localP = s.progress[profile.id] ?? {};
       const progress = { ...localP };
@@ -218,7 +221,7 @@ export async function pullProgress({ force = false } = {}) {
 export function recordExam(answers: { qid: string; choice: number; correct: boolean }[], durationS: number) {
   const profile = activeProfile(getState());
   if (!profile || !answers.length) return;
-  const id = crypto.randomUUID();
+  const id = uuid();
   const ts = Date.now();
   const result: ExamResult = {
     id,
@@ -261,10 +264,12 @@ export function reviewCard(qid: string, knew: boolean) {
   scheduleFlush(3000);
 }
 
-window.addEventListener('online', () => scheduleFlush(200));
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') scheduleFlush(200);
-});
+/** Uploads soon after the network returns or the app comes back to the foreground. */
+export function startSync() {
+  const p = platform();
+  p.onOnline(() => scheduleFlush(200));
+  p.onForegroundChange((fg) => fg && scheduleFlush(200));
+}
 
 /** Server stats merged with answers that are still waiting in the offline queue. */
 export function displayStats(s: State) {

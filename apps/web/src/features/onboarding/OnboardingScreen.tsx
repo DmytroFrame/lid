@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { LANG_NAMES, sortLangs, STATES, UI_LANGS, type UiLang } from '@lid/shared/constants';
 import { IdentityEditor, type Identity } from '@/components/profile/IdentityEditor';
-import { ApiError } from '@/lib/api';
-import { createProfile, randomIdentity, restoreProfile } from '@/lib/account';
-import { isTrLang, updateSettings, useStore } from '@/lib/store';
-import { flush } from '@/lib/sync';
+import { ApiError } from '@lid/core/api';
+import { createProfile, randomIdentity, restoreProfile } from '@lid/core/account';
+import { isTrLang, updateSettings, useStore } from '@lid/core/store';
+import { flush } from '@lid/core/sync';
 import { useT } from '@/i18n';
 
 type Step = 'welcome' | 'profile' | 'restore' | 'state';

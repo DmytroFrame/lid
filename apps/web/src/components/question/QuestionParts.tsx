@@ -1,8 +1,8 @@
 import { STATES } from '@lid/shared/constants';
 import { useEffect, useState } from 'react';
-import { noteTranslation } from '@/lib/trUsage';
-import { loadHint, questionNumber, useTranslation, type Question } from '@/lib/questions';
-import { useStore } from '@/lib/store';
+import { noteTranslation } from '@lid/core/trUsage';
+import { loadHint, questionNumber, useTranslation, type Question } from '@lid/core/questions';
+import { useStore } from '@lid/core/store';
 import { isRtl, useT } from '@/i18n';
 
 export function QuestionImage({ q }: { q: Question }) {

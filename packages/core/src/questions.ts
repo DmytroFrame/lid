@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { PREBUILT_LANGS, type Lang } from '@lid/shared/constants';
 import { STATE_TOPIC_ID, inTopic } from '@lid/shared/topics';
-import type { Numbering } from '@/lib/store';
-import { api } from '@/lib/api';
-import { cachedFetch, persistentCache } from '@/lib/cache';
+import type { Numbering } from './store';
+import { api } from './api';
+import { cachedFetch, persistentCache } from './cache';
+import { platform } from './platform';
 
 export type Question = {
   id: string;
@@ -24,11 +25,8 @@ let questionsPromise: Promise<Question[]> | null = null;
 let questionsCache: Question[] | null = null;
 
 export function loadQuestions(): Promise<Question[]> {
-  questionsPromise ??= fetch('/data/questions.json')
-    .then((r) => {
-      if (!r.ok) throw new Error(`questions: ${r.status}`);
-      return r.json() as Promise<Question[]>;
-    })
+  questionsPromise ??= platform()
+    .loadQuestions()
     .then((qs) => (questionsCache = qs))
     .catch((e) => {
       // Don't cache the failure (e.g. first start while offline); the next call retries.
@@ -62,8 +60,7 @@ export function useQuestions(): Question[] | null {
     if (qs) return;
     const load = () => loadQuestions().then(setQs, () => {});
     load();
-    window.addEventListener('online', load);
-    return () => window.removeEventListener('online', load);
+    return platform().onOnline(load);
   }, [qs]);
   return qs;
 }
@@ -87,10 +84,7 @@ export function loadTranslation(lang: Lang, qid: string): Promise<QuestionTr> {
       const chunk = Math.floor(qs.findIndex((q) => q.id === qid) / TR_CHUNK);
       const key = `${lang}/${chunk}`;
       if (!prebuilt.has(key)) {
-        const p = fetch(`/data/tr/${key}.json`).then((r) => {
-          if (!r.ok) throw new Error('fetch failed');
-          return r.json() as Promise<Record<string, QuestionTr>>;
-        });
+        const p = platform().loadTranslationChunk(lang, chunk);
         p.catch(() => prebuilt.delete(key));
         prebuilt.set(key, p);
       }
@@ -100,7 +94,7 @@ export function loadTranslation(lang: Lang, qid: string): Promise<QuestionTr> {
   const key = `${lang}:${qid}`;
   if (!aiCache.has(key)) {
     const p = cachedFetch(aiStore, key, () =>
-      fetch(`/api/qtr/${lang}/${encodeURIComponent(qid)}`).then((r) => {
+      fetch(`${platform().apiBase}/api/qtr/${lang}/${encodeURIComponent(qid)}`).then((r) => {
         if (!r.ok) throw new Error('translation failed');
         return r.json() as Promise<QuestionTr>;
       }),
@@ -145,7 +139,7 @@ export async function prefetchTranslations(lang: Lang) {
   for (let chunk = 0; chunk * TR_CHUNK < qs.length; chunk++) {
     const key = `${lang}/${chunk}`;
     if (prebuilt.has(key)) continue;
-    const p = fetch(`/data/tr/${key}.json`).then((r) => r.json() as Promise<Record<string, QuestionTr>>);
+    const p = platform().loadTranslationChunk(lang, chunk);
     p.catch(() => prebuilt.delete(key));
     prebuilt.set(key, p);
     await p.catch(() => {});

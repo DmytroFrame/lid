@@ -1,7 +1,9 @@
 import { useRef, useSyncExternalStore } from 'react';
+import { createStore, type StoreApi } from 'zustand/vanilla';
 import { TR_LANGS, UI_LANGS, type Lang, type UiLang } from '@lid/shared/constants';
 import { DEFAULT_REMIND_AT } from '@lid/shared/push';
-import type { VocabWord } from '@/lib/vocab';
+import { platform } from './platform';
+import type { VocabWord } from './vocab';
 
 export type Profile = { id: string; secret: string; name: string; emoji: string; color: number };
 /** '2014': numbering and answer order of older printed catalogues (Stand 2013/2014, EinbTestV Anlage 1). */
@@ -58,14 +60,14 @@ export type State = {
 
 const KEY = 'lid-state-v1';
 
-const deviceLang = (navigator.language || 'en').slice(0, 2);
-const detectUiLang = (): UiLang => (UI_LANGS.includes(deviceLang as UiLang) ? (deviceLang as UiLang) : 'en');
+const deviceLang = () => (platform().deviceLang() || 'en').slice(0, 2);
+const detectUiLang = (): UiLang => (UI_LANGS.includes(deviceLang() as UiLang) ? (deviceLang() as UiLang) : 'en');
 /** Translation target: the device language when we translate into it, otherwise English. */
-const detectTrLang = (): Lang => (TR_LANGS.includes(deviceLang as Lang) ? (deviceLang as Lang) : 'en');
+const detectTrLang = (): Lang => (TR_LANGS.includes(deviceLang() as Lang) ? (deviceLang() as Lang) : 'en');
 export const isTrLang = (l: string): l is Lang => TR_LANGS.includes(l as Lang);
 
-function load(): State {
-  const fallback: State = {
+export function initialState(): State {
+  return {
     profiles: [],
     activeId: null,
     settings: {
@@ -89,8 +91,12 @@ function load(): State {
     vocabDirty: {},
     usage: {},
   };
+}
+
+function load(): State {
+  const fallback = initialState();
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = platform().storage.get(KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<State>;
     return { ...fallback, ...parsed, settings: { ...fallback.settings, ...parsed.settings } };
@@ -99,55 +105,63 @@ function load(): State {
   }
 }
 
-let state = load();
-const listeners = new Set<() => void>();
-let saveTimer: number | undefined;
+/**
+ * Zustand vanilla store, created by initCore() once the platform is known. Persistence is debounced:
+ * serialising the whole state on every answer would cost more than the answer itself.
+ */
+let store: StoreApi<State> | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
-function persist() {
+const live = () => {
+  if (!store) throw new Error('@lid/core: call initCore(platform) before using the store');
+  return store;
+};
+
+function save() {
   clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {
-      /* storage full or blocked: keep running in memory */
-    }
-  }, 400);
-}
-// Another tab saved newer state: adopt it, otherwise this tab's next save would overwrite that tab's progress.
-window.addEventListener('storage', (e) => {
-  if (e.key !== KEY || !e.newValue) return;
-  clearTimeout(saveTimer);
-  state = load();
-  listeners.forEach((l) => l());
-});
-window.addEventListener('pagehide', () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    platform().storage.set(KEY, JSON.stringify(live().getState()));
   } catch {
-    /* ignore */
+    /* storage full or blocked: keep running in memory */
   }
-});
+}
+
+export function initStore() {
+  store = createStore<State>()(() => load());
+  store.subscribe(() => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 400);
+  });
+  const p = platform();
+  p.onBeforeExit(save);
+  // Another tab saved newer state: adopt it, otherwise this tab's next save would overwrite that tab's progress.
+  p.onExternalChange(KEY, () => {
+    clearTimeout(saveTimer);
+    live().setState(load(), true);
+  });
+}
+
+/** Writes pending changes now (tests, account deletion). */
+export const saveNow = save;
 
 export function getState(): State {
-  return state;
+  return live().getState();
 }
 
 export function setState(update: (s: State) => State) {
-  state = update(state);
-  persist();
-  listeners.forEach((l) => l());
+  live().setState(update, true);
 }
 
 /** Plain (non-React) subscription to store changes. */
 export function subscribeStore(l: () => void) {
-  listeners.add(l);
-  return () => listeners.delete(l);
+  return live().subscribe(l);
 }
 
 /** Selectors may build new objects; the result is cached until the state itself changes. */
 export function useStore<T>(select: (s: State) => T): T {
   const cache = useRef<{ s: State; v: T } | null>(null);
   return useSyncExternalStore(subscribeStore, () => {
+    const state = getState();
     if (cache.current?.s !== state) cache.current = { s: state, v: select(state) };
     return cache.current.v;
   });

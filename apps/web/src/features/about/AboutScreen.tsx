@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Loader } from '@/components/ui/Loader';
-import { useStore } from '@/lib/store';
+import { useStore } from '@lid/core/store';
 import { versionLabel } from '@/lib/version';
 import { useT } from '@/i18n';
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { activeProfile, getState, useStore, type Profile, type PushPrefs } from '@/lib/store';
+import { activeProfile, getState, useStore, type Profile, type PushPrefs } from '@lid/core/store';
 
 /**
  * Web Push: reminders, streak alerts and "live test started". The subscription belongs to the browser,

@@ -1,6 +1,6 @@
 import type { Lang } from '@lid/shared/constants';
-import { activeProfile, getState, setState } from '@/lib/store';
-import { scheduleFlush } from '@/lib/sync';
+import { activeProfile, getState, setState } from './store';
+import { scheduleFlush } from './sync';
 
 export type Gender = 'm' | 'f' | 'n' | 'pl';
 

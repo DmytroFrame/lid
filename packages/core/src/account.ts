@@ -1,8 +1,9 @@
 import { AVATAR_COLORS, AVATAR_EMOJIS } from '@lid/shared/constants';
 import { localDay } from '@lid/shared/dates';
-import { api } from '@/lib/api';
-import { setState, type Profile } from '@/lib/store';
-import { pullProgress } from '@/lib/sync';
+import { api } from './api';
+import { setState, type Profile } from './store';
+import { pullProgress } from './sync';
+import { randomToken, uuid } from './util';
 
 const ADJECTIVES = [
   'Mutiger', 'Flinker', 'Kluger', 'Fröhlicher', 'Schlauer', 'Wilder', 'Stiller', 'Tapferer',
@@ -26,14 +27,9 @@ export function randomIdentity(): { name: string; emoji: string; color: number }
   };
 }
 
-function randomSecret(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
 /** The account is generated on the device; the server only stores a hash of the secret. */
 export async function createProfile(identity: { name: string; emoji: string; color: number }): Promise<Profile> {
-  const profile: Profile = { id: crypto.randomUUID(), secret: randomSecret(), ...identity };
+  const profile: Profile = { id: uuid(), secret: randomToken(), ...identity };
   await api.register(profile);
   addProfile(profile);
   return profile;

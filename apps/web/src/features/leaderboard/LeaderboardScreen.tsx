@@ -3,9 +3,9 @@ import { SkeletonRows } from '@/components/ui/Loader';
 import { LEADERBOARD_MIN_ANSWERS } from '@lid/shared/constants';
 import { localDay } from '@lid/shared/dates';
 import { Avatar } from '@/components/profile/Avatar';
-import { api, type LeaderRow } from '@/lib/api';
-import { useStore } from '@/lib/store';
-import { flush } from '@/lib/sync';
+import { api, type LeaderRow } from '@lid/core/api';
+import { useStore } from '@lid/core/store';
+import { flush } from '@lid/core/sync';
 import { fmt, useT } from '@/i18n';
 
 type Data = Awaited<ReturnType<typeof api.leaderboard>>;
