@@ -1,0 +1,19 @@
+{
+  "name": "@lid/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Client logic shared by the web app and the React Native app: state, sync, API client, learning, i18n.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@lid/shared": "*"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

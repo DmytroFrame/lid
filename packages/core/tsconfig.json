@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // No DOM: core runs in React Native too, so browser globals must come through the Platform adapter.
+    "lib": ["ES2022"],
+    "types": [],
+    "jsx": "react-jsx",
+    "noUnusedLocals": true
+  },
+  "include": ["src", "test"]
+}
