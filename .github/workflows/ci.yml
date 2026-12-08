@@ -17,4 +17,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:push
+      - run: npm test -w @lid/core
       - run: npm run build

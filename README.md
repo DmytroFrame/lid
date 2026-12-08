@@ -1,6 +1,6 @@
 # Leben in Deutschland — Trainer
 
-PWA for learning all 300 general + 160 state questions of the German citizenship test (*Leben in Deutschland* /
+PWA and native app (iOS + Android) for learning all 300 general + 160 state questions of the German citizenship test (*Leben in Deutschland* /
 *Einbürgerungstest*): Duolingo-style lessons, mock exam, flashcards, personal dictionary, leaderboard, streaks,
 push reminders, long-press translation (7 interface languages) and a live classroom test run by a teacher.
 Built on Cloudflare Pages, Workers, D1, Durable Objects and Workers AI — it runs on the free plan.
@@ -15,15 +15,21 @@ apps/
   web/        learner PWA (React + Vite) and its Pages Functions entry (functions/api → @lid/api)
   admin/      admin panel PWA, a separate site (React + Vite) with its own Pages Functions (→ @lid/api/admin)
   live/       Worker: live-test Durable Object (WebSockets with hibernation) and push notification delivery
+  mobile/     native app: bare React Native (no Expo), New Architecture + Hermes, same logic as the web app
 packages/
   api/        Hono API: routes, admin routes, Drizzle schema, Zod validation, D1 migrations, bundled catalogue data
+  core/       client logic shared by web and mobile: Zustand store, offline sync, API client, live socket,
+              learning, i18n, TanStack Query hooks — talks to the host only through a Platform adapter
+  tokens/     design tokens (colours, spacing, type) mirrored from the web CSS for the native app
   shared/     code used everywhere: constants, dates, topics, live-test protocol
 scripts/      data import, local dev stack, AI cache prewarm, build version stamp
 tests/        push unit checks, API + security regression checks, live-test / admin / push end-to-end checks
 ```
 
-Inside `apps/web/src`: `app/` (routing), `features/<screen>/`, `components/`, `lib/` (store, offline sync, API
-client, caches, live socket, PWA updates), `i18n/`. Client imports use `@/…` and `@lid/shared/…`.
+Inside `apps/web/src`: `app/` (routing), `features/<screen>/`, `components/`, `lib/` (platform adapter, push, PWA
+updates, haptics), `i18n/`. Learning logic lives in `@lid/core/*`: both apps call `initCore(platform)` at start
+(`apps/web/src/lib/platform.ts` = localStorage/fetch/visibility, `apps/mobile/src/platform.ts` = MMKV, NetInfo,
+AppState, bundled data). `packages/core` compiles without DOM types, so browser globals can't leak into it.
 
 ## Develop
 
@@ -32,12 +38,26 @@ npm install
 npm run dev:local      # builds, then runs web :8788, admin :8789 and the live worker :8790 on one local D1
 npm run dev            # Vite with HMR for the web app (:5173, proxies /api to :8788)
 npm test               # push unit checks, then API + live-test checks against the local stack (resets local rate limits)
+npm test -w @lid/core  # unit tests of the shared client logic (vitest, no browser or device needed)
 npm run typecheck      # all workspaces
 ```
 
 Local admin password: `local-admin-password` (or set `ADMIN_PASSWORD`). Workers AI has no local mode, so AI
 translations answer 503 locally. A local VAPID key for push is generated on first start (`apps/live/.dev.vars`);
 run the reminder cron by hand with `curl "http://localhost:8790/__scheduled?cron=*/15+*+*+*+*"`.
+
+Mobile (`apps/mobile`, needs Xcode and/or Android Studio + JDK 17):
+
+```sh
+npm run pods -w @lid/mobile      # once, and after native dependency changes
+npm run start -w @lid/mobile     # Metro
+npm run ios -w @lid/mobile       # or: npm run android -w @lid/mobile
+npm run gen-data -w @lid/mobile  # after the question data or images in apps/web/public change
+```
+
+The app talks to the production API (`apiBase` in `apps/mobile/src/platform.ts`). Native push needs a Firebase
+project (see *Your own deployment*); without it the app works, just without notifications. If Xcode hangs on
+simulator commands after an update, run `sudo xcodebuild -runFirstLaunch` once.
 
 Schema changes: edit `packages/api/src/db/schema.ts`, run `npm run db:generate`, then `npm run db:migrate:local`.
 
